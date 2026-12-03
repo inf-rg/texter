@@ -10862,7 +10862,7 @@ index ba103cd..b1ecaf8 100644
      let q = query.trim().to_lowercase();
      TEMPLATES
 diff --git a/crates/ui-egui/src/backstage/tests.rs b/crates/ui-egui/src/backstage/tests.rs
-index d67e8a7..5ea4099 100644
+index d67e8a7..1149e7b 100644
 --- a/crates/ui-egui/src/backstage/tests.rs
 +++ b/crates/ui-egui/src/backstage/tests.rs
 @@ -626,10 +626,8 @@ fn recovery_restore_opens_beside_unsaved_work_without_autosave_permission() {
@@ -10876,6 +10876,28 @@ index d67e8a7..5ea4099 100644
 +    assert_eq!(ids(""), ["blank", "report"]);
 +    assert_eq!(ids("  REPORT "), ["report"]);
      assert!(ids("no such template").is_empty());
+ }
+ 
+@@ -866,8 +864,7 @@ fn home_and_new_show_different_sections() {
+     );
+     h.run_steps(4);
+     assert!(h.query_by_label("Recent").is_some(), "Home lists recent documents");
+-    assert!(h.query_by_label("Letter").is_some(), "Home shows the first templates");
+-    assert!(h.query_by_label("Report").is_none(), "Home shows only a short row of templates");
++    assert!(h.query_by_label("Report").is_some(), "Home shows the first templates");
+     h.get_by_label("More templates →").click();
+     h.run_steps(4);
+     assert_eq!(h.state().ui.backstage_page, "new", "the link opens New");
+@@ -895,9 +892,9 @@ fn templates_and_recent_documents_are_named_buttons() {
+         let label = format!("Report.docx, {p}");
+         assert!(h.query_by_role_and_label(Role::Button, &label).is_some(), "a repeated file name is told apart by its path: {label}");
+     }
+-    h.get_by_role_and_label(Role::Button, "Letter").click();
++    h.get_by_role_and_label(Role::Button, "Report").click();
+     h.run_steps(4);
+-    assert!(!h.state().ui.backstage, "the Letter button opens the template");
++    assert!(!h.state().ui.backstage, "the Report button opens the template");
+     assert!(!h.state().session.doc.plain_text(wordcraft_doc::StoryRef::Body).is_empty(), "with the template's text");
  }
  
 diff --git a/crates/ui-egui/src/canvas.rs b/crates/ui-egui/src/canvas.rs
@@ -12332,7 +12354,7 @@ index 937fe6c..0000000
 -    });
 -}
 diff --git a/crates/ui-egui/src/dialogs/tests.rs b/crates/ui-egui/src/dialogs/tests.rs
-index 07c74d8..a2f7627 100644
+index 07c74d8..4767957 100644
 --- a/crates/ui-egui/src/dialogs/tests.rs
 +++ b/crates/ui-egui/src/dialogs/tests.rs
 @@ -509,59 +509,6 @@ fn paragraph_dialog_leaves_what_the_selected_paragraphs_differ_in() {
@@ -12395,6 +12417,14 @@ index 07c74d8..a2f7627 100644
  #[test]
  fn paragraph_dialog_sets_a_mixed_check_box_for_all() {
      use egui_kittest::kittest::{NodeT, Queryable};
+@@ -2314,7 +2261,6 @@ fn find_symbol_mark_entry_cross_reference_and_merge_fields_are_modeless() {
+         ("symbol", false),
+         ("crossReference", false),
+         ("markEntry", false),
+-        ("insertMergeField", false),
+         ("font", true),
+         ("paragraph", true),
+         ("pageSetup", true),
 diff --git a/crates/ui-egui/src/documents.rs b/crates/ui-egui/src/documents.rs
 index 61fe3e4..d4d9f26 100644
 --- a/crates/ui-egui/src/documents.rs
@@ -13388,6 +13418,19 @@ index acb04d8..28de044 100644
  
  /// True when the caret/selection touches a picture (#147).
  pub fn has_picture_selected(s: &wordcraft_engine::Session) -> bool {
+diff --git a/crates/ui-egui/src/ribbon/tests.rs b/crates/ui-egui/src/ribbon/tests.rs
+index 256db70..e0a63c5 100644
+--- a/crates/ui-egui/src/ribbon/tests.rs
++++ b/crates/ui-egui/src/ribbon/tests.rs
+@@ -814,7 +814,7 @@ fn plan_strip_gives_way_in_order() {
+ fn the_tab_strip_buttons_have_names() {
+     use egui_kittest::kittest::Queryable;
+     let app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("Text")), crate::Services::default());
+-    let mut h = egui_kittest::Harness::builder().with_size(vec2(760.0, 700.0)).build_ui_state(
++    let mut h = egui_kittest::Harness::builder().with_size(vec2(600.0, 700.0)).build_ui_state(
+         |ui, app: &mut WordApp| {
+             let ctx = ui.ctx().clone();
+             app.logic(&ctx);
 diff --git a/crates/ui-egui/src/services.rs b/crates/ui-egui/src/services.rs
 index baaff42..96bb073 100644
 --- a/crates/ui-egui/src/services.rs
