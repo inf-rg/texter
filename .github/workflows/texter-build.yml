@@ -1,0 +1,106 @@
+name: Texter bauen
+
+# Baut die Webversion von Texter: WordCraft (storytold/wordcraft) mit den Patches aus build/,
+# nur mit den Sprachen aus build/config.env, und legt die fertige Seite ins Hauptverzeichnis.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "build/**"
+      - ".github/workflows/texter-build.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: texter-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Texter auschecken
+        uses: actions/checkout@v4
+
+      - name: Vorgaben laden
+        run: |
+          set -a; . build/config.env; set +a
+          for v in WORDCRAFT_TAG CRAFT_I18N_REV CRAFT_FONTS_REF TRUNK_VERSION UI_LOCALES PROOF_LOCALES; do
+            echo "$v=${!v}" >> "$GITHUB_ENV"
+          done
+
+      - name: WordCraft-Quellcode holen und Patches anwenden
+        run: |
+          git clone --depth 1 --branch "$WORDCRAFT_TAG" https://github.com/storytold/wordcraft "$RUNNER_TEMP/wordcraft"
+          for p in build/*.patch; do
+            echo "Wende $p an"
+            git -C "$RUNNER_TEMP/wordcraft" apply --verbose "$GITHUB_WORKSPACE/$p"
+          done
+
+      - name: Übersetzungen und Schriften holen
+        run: |
+          fetch() { mkdir -p "$2"; git -C "$2" init -q; git -C "$2" fetch -q --depth 1 "https://github.com/storytold/$1" "$3"; git -C "$2" checkout -q FETCH_HEAD; }
+          fetch craft-i18n  "$RUNNER_TEMP/craft-i18n"  "$CRAFT_I18N_REV"
+          fetch craft-fonts "$RUNNER_TEMP/craft-fonts" "$CRAFT_FONTS_REF"
+          # Nur die gewünschten Oberflächensprachen behalten (Englisch ist im Programm eingebaut).
+          cd "$RUNNER_TEMP/craft-i18n/locales"
+          for d in */; do
+            d="${d%/}"
+            case " $UI_LOCALES " in *" $d "*) echo "behalte $d";; *) rm -rf "$d";; esac
+          done
+          ls
+
+      - name: Rust und Trunk einrichten
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+          curl -sSLf "https://github.com/trunk-rs/trunk/releases/download/v${TRUNK_VERSION}/trunk-x86_64-unknown-linux-gnu.tar.gz" | tar -xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Cargo-Cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ${{ runner.temp }}/wordcraft/target
+          key: texter-${{ hashFiles('build/**') }}
+          restore-keys: texter-
+
+      - name: Webversion bauen
+        env:
+          CRAFT_I18N_DIR: ${{ runner.temp }}/craft-i18n
+          CRAFT_FONTS_DIR: ${{ runner.temp }}/craft-fonts
+          CRAFT_FONTS_REQUIRED: "1"
+          CRAFT_PROOF_EMBED: ${{ env.PROOF_LOCALES }}
+        run: |
+          cd "$RUNNER_TEMP/wordcraft"
+          trunk --version
+          DIST="$RUNNER_TEMP/out" packaging/web/package.sh
+          mkdir -p "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site" && unzip -q "$RUNNER_TEMP"/out/wordcraft-web-*.zip
+          ls -la "$RUNNER_TEMP/site"/*/
+
+      - name: Prüfen, dass kein Discord-Code enthalten ist
+        run: |
+          site=$(ls -d "$RUNNER_TEMP"/site/*/)
+          rm -f "$site/README.md"
+          hits=$(grep -r -a -i -o 'discord[a-z]*' "$site" | grep -v -i 'discordan' || true)
+          if [ -n "$hits" ]; then echo "Discord-Reste gefunden:"; echo "$hits" | sort | uniq -c; exit 1; fi
+          echo "Keine Discord-Reste."
+
+      - name: Seite ins Repository übernehmen
+        run: |
+          site=$(ls -d "$RUNNER_TEMP"/site/*/)
+          # Alte Seite entfernen (alles außer .github/ und build/), neue einsetzen.
+          git ls-files | grep -v -E '^(\.github/|build/)' | xargs -r git rm -q
+          cp -R "$site/." .
+          cp build/README.md README.md
+          git add -A
+          if git diff --cached --quiet; then echo "Keine Änderungen."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Texter neu gebaut aus WordCraft $WORDCRAFT_TAG (Sprachen: en $UI_LOCALES)"
+          git push

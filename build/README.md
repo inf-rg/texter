@@ -1,0 +1,25 @@
+# Texter
+
+Texter ist ein Textverarbeitungsprogramm für den Browser, angepasst für Projektarbeiten am Rhein-Gymnasium Köln.
+
+Es beruht auf [WordCraft](https://github.com/storytold/wordcraft) (Version siehe `build/config.env`) und ist gegenüber dem Original so verändert:
+
+- Der Discord-Code ist vollständig entfernt (`build/01-discord-entfernen.patch`).
+- Oberfläche, Rechtschreibung und Silbentrennung gibt es nur auf Deutsch und Englisch.
+
+## Aufruf
+
+Über GitHub Pages: https://inf-rg.github.io/texter/
+
+## Neu bauen
+
+Die Seite im Hauptverzeichnis wird automatisch von GitHub Actions gebaut (`.github/workflows/texter-build.yml`), sobald sich etwas in `build/` ändert, oder von Hand über *Actions → Texter bauen → Run workflow*.
+
+- Andere WordCraft-Version oder Sprachen: `build/config.env` anpassen.
+- Weitere Änderungen am Programm: als zusätzliche `.patch`-Datei in `build/` ablegen (werden in Namensreihenfolge angewendet).
+
+Dateien außerhalb von `build/` und `.github/` werden bei jedem Bau überschrieben.
+
+## Lizenz
+
+WordCraft steht unter MIT oder Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`). Schriften und andere Bestandteile haben eigene Lizenzen, siehe `ATTRIBUTION.md`, `NOTICE` und die `OFL-*.txt`-Dateien.
