@@ -52,6 +52,9 @@ jobs:
             case " $UI_LOCALES " in *" $d "*) echo "behalte $d";; *) rm -rf "$d";; esac
           done
           ls
+          # Discord-Übersetzungen entfernen: die Kataloge werden ganz eingebettet, auch ungenutzte Einträge.
+          grep -c -i discord */*.tsv || true
+          sed -i '/discord/Id' */*.tsv
 
       - name: Rust und Trunk einrichten
         run: |
