@@ -6,6 +6,7 @@ Es beruht auf [WordCraft](https://github.com/storytold/wordcraft) (Version siehe
 
 - Der Discord-Code ist vollständig entfernt (`build/01-discord-entfernen.patch`).
 - Oberfläche, Rechtschreibung und Silbentrennung gibt es nur auf Deutsch und Englisch.
+- Entfernt für Projektarbeiten (`build/02-entschlacken.patch`): Sendungen/Serienbrief (mit Umschlägen und Etiketten), Entwickler-Tab, Vorlesen und Diktieren, „Als Standard-App festlegen“, Update-Prüfung, die Agenten-/MCP-Schnittstelle (Optionen-Seite „Agents“, `window.wordcraft` im Browser, `wordcraft-cli mcp`) und die Mustervorlagen Handbuch, Brief und Lebenslauf.
 
 ## Aufruf
 
