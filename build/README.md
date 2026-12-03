@@ -7,6 +7,7 @@ Es beruht auf [WordCraft](https://github.com/storytold/wordcraft) (Version siehe
 - Der Discord-Code ist vollständig entfernt (`build/01-discord-entfernen.patch`).
 - Oberfläche, Rechtschreibung und Silbentrennung gibt es nur auf Deutsch und Englisch.
 - Entfernt für Projektarbeiten (`build/02-entschlacken.patch`): Sendungen/Serienbrief (mit Umschlägen und Etiketten), Entwickler-Tab, Vorlesen und Diktieren, „Als Standard-App festlegen“, Update-Prüfung, die Agenten-/MCP-Schnittstelle (Optionen-Seite „Agents“, `window.wordcraft` im Browser, `wordcraft-cli mcp`) und die Mustervorlagen Handbuch, Brief und Lebenslauf.
+- Schreibprotokoll (`build/10-schreibprotokoll.patch`): Texter speichert Dokumente als `.texter` (intern ein `.docx`) und legt darin ein Arbeitsprotokoll ab (Teil `customxml/texterprotokoll.xml`): Schreibsitzungen, Schreibzeit, Wortzahl, getippte und gelöschte Zeichen, Einfügungen getrennt nach „aus diesem Dokument“ und „von außen“, große Einfügungen ab 300 Zeichen. Textinhalte stehen nicht darin. Jede Sitzung trägt eine SHA-256-Prüfsumme über die vorige (Hash-Kette); ein von Hand geändertes Protokoll wird als verändert angezeigt. Geöffnet werden nur `.texter`-Dateien mit Protokoll, gespeichert wird nur als `.texter`, eine Kopie ohne Protokoll gibt es nur als PDF. Die Statusleiste zeigt „Protokoll läuft“; ein Klick darauf oder *Überprüfen → Arbeitsstatistik* zeigt die Tabelle.
 
 ## Aufruf
 

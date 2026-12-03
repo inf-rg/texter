@@ -1,0 +1,1092 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 0d426d9..3bed94a 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -7314,6 +7314,7 @@ dependencies = [
+  "rustix 1.1.5",
+  "serde",
+  "serde_json",
++ "sha2 0.11.1",
+  "thiserror 2.0.21",
+  "wordcraft-doc",
+  "wordcraft-docbin",
+diff --git a/apps/wordcraft-web/Cargo.toml b/apps/wordcraft-web/Cargo.toml
+index 4323904..5f9dc92 100644
+--- a/apps/wordcraft-web/Cargo.toml
++++ b/apps/wordcraft-web/Cargo.toml
+@@ -14,7 +14,7 @@ name = "wordcraft-web"
+ path = "src/main.rs"
+ 
+ [dependencies]
+-wordcraft-engine = { workspace = true }
++wordcraft-engine = { workspace = true, features = ["texter"] }
+ wordcraft-ui-egui = { workspace = true }
+ # The host messages (storytold/craft-libs): one contract and one bridge for the web builds.
+ craft-web-host = { git = "https://github.com/storytold/craft-libs", rev = "93dac78c93a7f1fd66e2022edeb089233b1dc45a", version = "0.1.0" }
+diff --git a/apps/wordcraft-web/src/web.rs b/apps/wordcraft-web/src/web.rs
+index 2c86cf2..290da6b 100644
+--- a/apps/wordcraft-web/src/web.rs
++++ b/apps/wordcraft-web/src/web.rs
+@@ -9,8 +9,8 @@ use wordcraft_engine::Session;
+ use wordcraft_ui_egui::async_saves::{AsyncSaves, SaveOutcome};
+ use wordcraft_ui_egui::{Inbox, Services, WordApp};
+ 
+-const DOC_EXTS: &[&str] =
+-    &["docx", "docm", "dotx", "dotm", "doc", "dot", "odt", "ott", "fodt", "rtf", "txt", "md", "html", "htm", "mht", "mhtml", "tex", "json", "xml"];
++// Texter: only its own files, which carry the writing log.
++const DOC_EXTS: &[&str] = &["texter"];
+ const IMAGE_EXTS: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "bmp", "wmf", "emf"];
+ mod font_store;
+ const CANVAS_ID: &str = "wordcraft_canvas";
+@@ -654,6 +654,7 @@ fn mime_for(name: &str) -> &'static str {
+         Some("png") => "image/png",
+         Some("jpg" | "jpeg") => "image/jpeg",
+         Some("pdf") => "application/pdf",
++        Some("texter") => "application/x-texter",
+         Some("docx") => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+         Some("odt") => "application/vnd.oasis.opendocument.text",
+         Some("ott") => "application/vnd.oasis.opendocument.text-template",
+diff --git a/crates/engine/Cargo.toml b/crates/engine/Cargo.toml
+index a3049aa..fe9f433 100644
+--- a/crates/engine/Cargo.toml
++++ b/crates/engine/Cargo.toml
+@@ -13,6 +13,8 @@ workspace = true
+ # ever makes receipt classification fail closed. Never enable this for a production build; the
+ # UI's dev-dependencies enable it for its tests.
+ test-support = []
++# Texter: only `.texter` files (with their writing log) open and save; copies only as PDF.
++texter = []
+ 
+ [dependencies]
+ craft-mime.workspace = true
+@@ -35,6 +37,8 @@ regex = { workspace = true }
+ regex-automata = { workspace = true }
+ image = { workspace = true }
+ zeroize = { workspace = true }
++# Texter: the writing log's hash chain.
++sha2 = { workspace = true }
+ 
+ [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+ # The browser clock for `now_iso` (`SystemTime::now()` panics on wasm32-unknown-unknown).
+diff --git a/crates/engine/src/cmd/file.rs b/crates/engine/src/cmd/file.rs
+index 6d0ede4..7248e64 100644
+--- a/crates/engine/src/cmd/file.rs
++++ b/crates/engine/src/cmd/file.rs
+@@ -321,6 +321,10 @@ fn read_document(s: &Session, path: &str, v: &Value) -> Result<(Document, bool),
+     } else {
+         crate::io::open_path_in(std::path::Path::new(path), password, &s.region()).map_err(CmdError::Failed)?
+     };
++    // Texter: only `.texter` files with their writing log open.
++    if crate::protokoll::TEXTER_ONLY {
++        crate::protokoll::check_openable(path, &doc).map_err(CmdError::Failed)?;
++    }
+     let ext = std::path::Path::new(path).extension().and_then(std::ffi::OsStr::to_str).unwrap_or("").to_ascii_lowercase();
+     if let Some(lang) = s.prefs.default_language.as_ref().or(s.editing_lang.as_ref())
+         && matches!(ext.as_str(), "txt" | "text" | "md" | "markdown")
+@@ -430,9 +434,14 @@ fn save(s: &mut Session, v: &Value) -> CmdResult {
+     let before_stamp =
+         (s.doc.settings.zoom, s.doc.core.last_modified_by.clone(), s.doc.core.created.clone(), s.doc.core.modified.clone(), s.doc.core.revision);
+     s.stamp_save();
+-    let password = s.password.as_ref().map(crate::io::Password::as_str);
+     // A header/footer just made and left empty isn't saved (#960).
+-    let copy = super::insert::saved_copy(s);
++    let mut copy = super::insert::saved_copy(s);
++    // Texter: a `.texter` file carries the writing log.
++    if ext == crate::protokoll::EXT {
++        let base = copy.take().unwrap_or_else(|| s.doc.clone());
++        copy = Some(crate::protokoll::with_log(s, &base));
++    }
++    let password = s.password.as_ref().map(crate::io::Password::as_str);
+     // A Markdown file's own text goes back as it is while it still says what the document holds;
+     // once it doesn't (an edit in the formatted view), the document is written out again.
+     let exact = super::md_source::text_to_save(s, &path, opts.markup);
+@@ -451,7 +460,10 @@ fn save(s: &mut Session, v: &Value) -> CmdResult {
+     // A Markdown file saved as another one loses nothing its own save wouldn't: it moves there.
+     let own_file = s.path.as_deref() == Some(path.as_path());
+     let markdown_to_markdown = super::md_source::is_markdown_file(&path) && s.path.as_deref().is_some_and(super::md_source::is_markdown_file);
+-    if own_file || markdown_to_markdown || ["docx", "docm", "dotx", "dotm", "odt", "ott", "fodt", "rtf", "json", "xml"].contains(&ext.as_str()) {
++    if own_file
++        || markdown_to_markdown
++        || ["docx", "docm", "dotx", "dotm", "odt", "ott", "fodt", "rtf", "json", "xml", crate::protokoll::EXT].contains(&ext.as_str())
++    {
+         s.path = Some(path.clone());
+         s.dirty = false;
+         s.relayout();
+diff --git a/crates/engine/src/cmd/review.rs b/crates/engine/src/cmd/review.rs
+index d2a8724..2154f68 100644
+--- a/crates/engine/src/cmd/review.rs
++++ b/crates/engine/src/cmd/review.rs
+@@ -73,6 +73,18 @@ pub fn specs() -> Vec<CommandSpec> {
+                 r#"{"comments"?: bool, "ink"?: bool, "insertionsDeletions"?: bool, "formatting"?: bool, "balloons"?: "revisions|inline|commentsAndFormatting", "commentDisplay"?: "margin|selected", "insertMark"?: "underline|doubleUnderline|bold|italic|strikethrough|colorOnly|none", "insertColor"?: "byAuthor" | "RRGGBB", "deleteMark"?: "strikethrough|doubleStrikethrough|hidden|caret|hash|underline|doubleUnderline|bold|italic|colorOnly|none", "deleteColor"?: "byAuthor" | "RRGGBB", "changedLines"?: "outside|left|right|none", "changedLinesColor"?: "auto" | "RRGGBB", "trackFormatting"?: bool, "moveFromMark"?: (as deleteMark; none = plain text, no colour), "moveFromColor"?: "byAuthor" | "RRGGBB", "moveToMark"?: (as insertMark; none = plain text, no colour), "moveToColor"?: "byAuthor" | "RRGGBB", "trackMoves"?: bool (the document's setting; off = a cut and paste is a deletion and an insertion, not a move)} → the options (omit all to read them)"#,
+             )
+             .pure(),
++        // Texter: the writing log of the active document, as figures.
++        CommandSpec::new("review.workStats", "Arbeitsstatistik", "Review › Proofing", |s, _| {
++            let id = s.document_id();
++            let words = s.doc.word_count();
++            let mut v = s.protokoll.tracker(id, &s.doc).to_json();
++            if let Some(o) = v.as_object_mut() {
++                o.insert("words".into(), json!(words));
++            }
++            Ok(v)
++        })
++        .params(r#"{} → {"docId", "tampered": bool (the log was changed outside Texter), "words", "sessions": [{"open", "start", "end" (Unix seconds), "activeSecs", "wordsStart", "wordsEnd", "typed", "deleted", "pastesInternal", "pastesInternalChars", "pastesExternal", "pastesExternalChars"}], "largeInserts": [{"at", "chars", "external"}], "totals": {…}}"#)
++        .pure(),
+         CommandSpec::new("review.wordCount", "Word Count", "Review › Proofing", word_count)
+             .params(r#"{"includeTextBoxes"?: bool}"#)
+             // ⌘⇧G is Find Previous on macOS.
+diff --git a/crates/engine/src/io.rs b/crates/engine/src/io.rs
+index a7760d3..b27086d 100644
+--- a/crates/engine/src/io.rs
++++ b/crates/engine/src/io.rs
+@@ -139,7 +139,7 @@ pub(crate) fn canonical(_path: &std::path::Path) -> Option<std::path::PathBuf> {
+ /// Can files with this extension be saved with a password (Word's packages, ODT)?
+ pub fn can_encrypt(name: &str) -> bool {
+     let ext = ext_of(name);
+-    is_word_package(&ext) || ext == "odt" || ext == "ott"
++    is_word_package(&ext) || ext == crate::protokoll::EXT || ext == "odt" || ext == "ott"
+ }
+ 
+ /// Open a password-protected ODT package (ODF 1.3 Part 2 §3.4). The errors for a missing or
+@@ -224,6 +224,10 @@ fn load_embedded_fonts(doc: &Document) {
+ }
+ 
+ fn read_bytes(name: &str, bytes: &[u8], password: Option<&str>, page: &wordcraft_doc::SectionProps) -> Result<(Document, bool), String> {
++    // Texter: a `.texter` file is a Word package with the writing log inside.
++    if ext_of(name) == crate::protokoll::EXT {
++        return read_bytes(&format!("{name}.docx"), bytes, password, page);
++    }
+     let ext = ext_of(name);
+     if matches!(ext.as_str(), "docx" | "docm" | "dotx" | "dotm" | "doc" | "dot") && wordcraft_docx::is_encrypted(bytes) {
+         let mut doc = read_docx(bytes, password).map_err(|e| e.to_string())?;
+@@ -448,6 +452,10 @@ pub fn save_bytes(name: &str, doc: &Document) -> Result<Vec<u8>, String> {
+ 
+ /// [`save_bytes`] with export options (Print Markup).
+ pub fn save_bytes_opts(name: &str, doc: &Document, opts: &ExportOptions) -> Result<Vec<u8>, String> {
++    // Texter: a `.texter` file is a Word package with the writing log inside.
++    if ext_of(name) == crate::protokoll::EXT {
++        return save_bytes_opts(&format!("{name}.docx"), doc, opts);
++    }
+     let ext = ext_of(name);
+     match ext.as_str() {
+         // List paragraphs get their label and a tab, as in Word's plain-text save.
+diff --git a/crates/engine/src/lib.rs b/crates/engine/src/lib.rs
+index adce966..1dae888 100644
+--- a/crates/engine/src/lib.rs
++++ b/crates/engine/src/lib.rs
+@@ -19,6 +19,7 @@ pub mod math_gallery;
+ pub mod packs;
+ pub(crate) mod prefs;
+ pub mod print;
++pub mod protokoll;
+ pub mod recovery;
+ pub mod ribbon;
+ pub mod sample;
+diff --git a/crates/engine/src/protokoll.rs b/crates/engine/src/protokoll.rs
+new file mode 100644
+index 0000000..da8bd9d
+--- /dev/null
++++ b/crates/engine/src/protokoll.rs
+@@ -0,0 +1,525 @@
++//! Texter: the writing log (Arbeitsprotokoll) kept in every `.texter` file.
++//!
++//! The log records how a document came about, as figures only: writing sessions, active writing
++//! time, words at the start and end of each session, characters typed and deleted, and pasted
++//! text by source (copied inside the same document, or from elsewhere). Text content is not
++//! recorded here.
++//!
++//! The log is kept per open document in the session, outside the document and its undo
++//! history, so Undo never rolls it back. It is written into the file as a custom XML part when the
++//! document is saved, and read back from that part when the file is opened. Each closed session
++//! carries a SHA-256 hash over the previous session's hash and its own figures (a hash chain), so
++//! a log edited by hand shows as changed.
++
++use std::collections::HashMap;
++use std::sync::Arc;
++
++use serde::{Deserialize, Serialize};
++use serde_json::{Value, json};
++use sha2::{Digest, Sha256};
++use wordcraft_doc::{Document, StoryRef};
++
++/// The package part the log is stored in.
++pub const PART: &str = "customxml/texterprotokoll.xml";
++/// Root element of the part.
++const ROOT: &str = "texterProtokoll";
++/// Namespace of the part.
++const NS: &str = "urn:texter:protokoll";
++/// Marker attribute that identifies the part's format.
++const KIND: &str = "texter-protokoll-v1";
++/// The file extension of Texter documents (a Word package with the log inside).
++pub const EXT: &str = "texter";
++
++/// A pause longer than this (seconds) ends a writing session.
++pub const IDLE_SECS: u64 = 5 * 60;
++/// A pause longer than this (seconds) between two edits doesn't count as active writing time.
++const ACTIVE_GAP_SECS: u64 = 60;
++/// From this many characters on, one insertion is listed on its own as a large insertion.
++pub const LARGE_INSERT_CHARS: usize = 300;
++/// Typing that inserts more than this many characters in one command counts as an insertion from
++/// elsewhere (an input method or the browser putting in text in one go), not as typing.
++const TYPED_MAX_CHARS: usize = 50;
++/// How many recent internal copies are remembered to tell internal from external pastes.
++const INTERNAL_CLIPS: usize = 32;
++
++/// One writing session: from the first edit after opening (or after a long pause) to the save
++/// that closes it, or the last edit before the next long pause.
++#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
++#[serde(rename_all = "camelCase")]
++pub struct LogSession {
++    /// Unix seconds of the first edit.
++    pub start: u64,
++    /// Unix seconds of the last edit.
++    pub end: u64,
++    /// Seconds of active writing (pauses over a minute not counted).
++    pub active_secs: u64,
++    pub words_start: usize,
++    pub words_end: usize,
++    /// Characters typed.
++    pub typed: usize,
++    /// Characters deleted.
++    pub deleted: usize,
++    /// Pastes of text copied or cut in this document.
++    pub pastes_internal: usize,
++    pub pastes_internal_chars: usize,
++    /// Pastes and insertions of text from elsewhere.
++    pub pastes_external: usize,
++    pub pastes_external_chars: usize,
++    /// SHA-256 (hex) over the previous session's hash and this session's figures.
++    #[serde(default)]
++    pub hash: String,
++}
++
++/// A large insertion (at least [`LARGE_INSERT_CHARS`] characters), listed on its own.
++#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
++#[serde(rename_all = "camelCase")]
++pub struct LargeInsert {
++    /// Unix seconds.
++    pub at: u64,
++    pub chars: usize,
++    /// From elsewhere (not copied inside this document).
++    pub external: bool,
++}
++
++/// The log as it is stored in the file.
++#[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
++#[serde(rename_all = "camelCase")]
++pub struct LogFile {
++    pub version: u32,
++    /// A random id the document keeps for its whole life.
++    pub doc_id: String,
++    pub sessions: Vec<LogSession>,
++    #[serde(default)]
++    pub large_inserts: Vec<LargeInsert>,
++}
++
++/// What a command did to the text, as the log counts it.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum EditKind {
++    Typing,
++    Paste,
++    /// Text put in by a command that brings in content from outside (Insert › Text from File).
++    Import,
++    Other,
++    /// Undo and Redo: activity, but no typing or pasting of their own.
++    History,
++}
++
++impl EditKind {
++    /// The kind of edit a command is.
++    pub fn of(id: &str) -> EditKind {
++        match id {
++            "text.insert" | "equation.type" => EditKind::Typing,
++            "edit.undo" | "edit.redo" | "edit.undoTo" | "edit.repeat" => EditKind::History,
++            "insert.file" | "insert.textFromFile" | "insert.object" | "document.setText" => EditKind::Import,
++            _ if id.starts_with("edit.paste") || id.starts_with("edit.clip") || id == "edit.spikeInsert" => EditKind::Paste,
++            _ => EditKind::Other,
++        }
++    }
++}
++
++/// The live log of one open document.
++#[derive(Clone, Debug, Default)]
++pub struct Tracker {
++    pub file: LogFile,
++    /// The session being written, if there has been an edit since it began.
++    pub current: Option<LogSession>,
++    /// Unix seconds of the last edit.
++    last_activity: u64,
++    /// Text recently copied or cut in this document.
++    internal: Vec<String>,
++    /// The file's log was there but its hash chain doesn't hold (edited outside Texter).
++    pub tampered: bool,
++}
++
++impl Tracker {
++    /// A new log for a new document.
++    pub fn fresh() -> Tracker {
++        Tracker { file: LogFile { version: 1, doc_id: new_doc_id(), sessions: Vec::new(), large_inserts: Vec::new() }, ..Default::default() }
++    }
++
++    /// The log a document brought from its file, or a new one when it has none.
++    pub fn from_document(doc: &Document) -> Tracker {
++        match read_part(doc) {
++            Some(file) => {
++                let tampered = !chain_holds(&file.sessions);
++                Tracker { file, tampered, ..Default::default() }
++            }
++            None => Tracker::fresh(),
++        }
++    }
++
++    /// Note text copied or cut in this document, so pasting it counts as internal.
++    pub fn note_copy(&mut self, text: &str) {
++        let t = text.trim();
++        if t.is_empty() {
++            return;
++        }
++        self.internal.retain(|x| x != t);
++        self.internal.push(t.to_string());
++        if self.internal.len() > INTERNAL_CLIPS {
++            self.internal.remove(0);
++        }
++    }
++
++    /// Whether `inserted` was copied or cut in this document.
++    fn is_internal(&self, inserted: &str) -> bool {
++        let t = inserted.trim();
++        !t.is_empty() && self.internal.iter().any(|c| c.contains(t))
++    }
++
++    /// Count one edit made at `now`: `before` and `after` are the body text around it.
++    pub fn record(&mut self, now: u64, kind: EditKind, before: &str, after: &str, words_before: usize, words_after: usize) {
++        if self.current.is_some() && now.saturating_sub(self.last_activity) > IDLE_SECS {
++            self.close_session();
++        }
++        let gap = if self.current.is_some() { now.saturating_sub(self.last_activity) } else { 0 };
++        let cur = self.current.get_or_insert_with(|| LogSession { start: now, end: now, words_start: words_before, ..Default::default() });
++        cur.end = now;
++        cur.active_secs += gap.min(ACTIVE_GAP_SECS);
++        cur.words_end = words_after;
++        self.last_activity = now;
++        let (removed, inserted) = diff(before, after);
++        let removed_chars = removed.chars().count();
++        let inserted_chars = inserted.chars().count();
++        if kind == EditKind::History {
++            return;
++        }
++        let cur = self.current.get_or_insert_with(LogSession::default);
++        cur.deleted += removed_chars;
++        if inserted_chars == 0 {
++            return;
++        }
++        let external = match kind {
++            EditKind::Typing if inserted_chars <= TYPED_MAX_CHARS => {
++                cur.typed += inserted_chars;
++                return;
++            }
++            EditKind::Typing | EditKind::Import => true,
++            EditKind::Paste => !self.is_internal(inserted),
++            EditKind::Other | EditKind::History => return,
++        };
++        let cur = self.current.get_or_insert_with(LogSession::default);
++        if external {
++            cur.pastes_external += 1;
++            cur.pastes_external_chars += inserted_chars;
++        } else {
++            cur.pastes_internal += 1;
++            cur.pastes_internal_chars += inserted_chars;
++        }
++        if inserted_chars >= LARGE_INSERT_CHARS {
++            self.file.large_inserts.push(LargeInsert { at: now, chars: inserted_chars, external });
++        }
++    }
++
++    /// End the session being written: it joins the log with its hash.
++    pub fn close_session(&mut self) {
++        if let Some(mut s) = self.current.take() {
++            let prev = self.file.sessions.last().map(|p| p.hash.clone()).unwrap_or_default();
++            s.hash = hash_session(&prev, &s);
++            self.file.sessions.push(s);
++        }
++    }
++
++    /// The log as JSON for the statistics view and automation: every session (the open one last,
++    /// marked `"open": true`) and the totals.
++    pub fn to_json(&self) -> Value {
++        let mut sessions: Vec<Value> = self.file.sessions.iter().map(|s| session_json(s, false)).collect();
++        if let Some(c) = &self.current {
++            sessions.push(session_json(c, true));
++        }
++        let all = self.file.sessions.iter().chain(self.current.iter());
++        let mut t = LogSession::default();
++        for s in all {
++            t.active_secs += s.active_secs;
++            t.typed += s.typed;
++            t.deleted += s.deleted;
++            t.pastes_internal += s.pastes_internal;
++            t.pastes_internal_chars += s.pastes_internal_chars;
++            t.pastes_external += s.pastes_external;
++            t.pastes_external_chars += s.pastes_external_chars;
++        }
++        let large: Vec<Value> = self.file.large_inserts.iter().map(|l| json!({"at": l.at, "chars": l.chars, "external": l.external})).collect();
++        json!({
++            "docId": self.file.doc_id,
++            "tampered": self.tampered,
++            "sessions": sessions,
++            "largeInserts": large,
++            "totals": {
++                "sessions": self.file.sessions.len() + usize::from(self.current.is_some()),
++                "activeSecs": t.active_secs,
++                "typed": t.typed,
++                "deleted": t.deleted,
++                "pastesInternal": t.pastes_internal,
++                "pastesInternalChars": t.pastes_internal_chars,
++                "pastesExternal": t.pastes_external,
++                "pastesExternalChars": t.pastes_external_chars,
++            },
++        })
++    }
++
++    /// Write the log into `doc` as its custom XML part, closing the open session first: what a
++    /// save does.
++    pub fn write_into(&mut self, doc: &mut Document) {
++        self.close_session();
++        let json = serde_json::to_string(&self.file).unwrap_or_default();
++        let xml = format!(r#"<?xml version="1.0" encoding="UTF-8"?><{ROOT} xmlns="{NS}" kind="{KIND}"><log>{}</log></{ROOT}>"#, craft_xml_esc(&json));
++        put_custom_part(doc, PART, xml.into_bytes());
++    }
++}
++
++fn session_json(s: &LogSession, open: bool) -> Value {
++    json!({
++        "open": open,
++        "start": s.start,
++        "end": s.end,
++        "activeSecs": s.active_secs,
++        "wordsStart": s.words_start,
++        "wordsEnd": s.words_end,
++        "typed": s.typed,
++        "deleted": s.deleted,
++        "pastesInternal": s.pastes_internal,
++        "pastesInternalChars": s.pastes_internal_chars,
++        "pastesExternal": s.pastes_external,
++        "pastesExternalChars": s.pastes_external_chars,
++    })
++}
++
++/// The logs of the open documents, by document id.
++#[derive(Default)]
++pub struct Logs {
++    pub map: HashMap<u64, Tracker>,
++    /// How deep in nested commands the session is: only the outermost command is counted.
++    pub(crate) depth: u32,
++}
++
++impl Logs {
++    /// The log of the document with `id`, read from `doc` (its file's log) the first time.
++    pub fn tracker(&mut self, id: u64, doc: &Document) -> &mut Tracker {
++        self.map.entry(id).or_insert_with(|| Tracker::from_document(doc))
++    }
++}
++
++/// Whether this build is Texter's: only `.texter` files with a log open, and the document saves
++/// only as `.texter` (exports only as PDF). The web app turns the `texter` feature on; the desktop
++/// build and the tests keep WordCraft's behaviour.
++pub const TEXTER_ONLY: bool = cfg!(feature = "texter");
++
++/// A copy of `doc` with the active document's writing log written into it, for saving as
++/// `.texter`. The open writing session ends here: a save closes it.
++pub fn with_log(s: &mut crate::Session, doc: &Document) -> Document {
++    let id = s.document_id();
++    let mut copy = doc.clone();
++    s.protokoll.tracker(id, &s.doc).write_into(&mut copy);
++    copy
++}
++
++/// Refuse a file Texter doesn't open: anything but a `.texter` file with a readable log.
++pub fn check_openable(name: &str, doc: &Document) -> Result<(), String> {
++    let ext = std::path::Path::new(name).extension().and_then(std::ffi::OsStr::to_str).unwrap_or("").to_ascii_lowercase();
++    if ext != EXT {
++        return Err("Texter öffnet nur .texter-Dateien.".into());
++    }
++    if !has_log(doc) {
++        return Err("Diese Datei enthält kein Texter-Protokoll und kann nicht geöffnet werden.".into());
++    }
++    Ok(())
++}
++
++/// Whether `doc` carries a Texter log that can be read.
++pub fn has_log(doc: &Document) -> bool {
++    read_part(doc).is_some()
++}
++
++/// The log part of `doc`, if it has one in our format.
++fn read_part(doc: &Document) -> Option<LogFile> {
++    let key = doc.passthrough.keys().find(|k| k.eq_ignore_ascii_case(PART))?;
++    let text = std::str::from_utf8(doc.passthrough.get(key)?).ok()?;
++    if !text.contains(KIND) {
++        return None;
++    }
++    let start = text.find("<log>")? + "<log>".len();
++    let end = text.rfind("</log>")?;
++    let json = xml_unesc(text.get(start..end)?);
++    serde_json::from_str(&json).ok()
++}
++
++/// Whether every session's hash follows from the one before it.
++fn chain_holds(sessions: &[LogSession]) -> bool {
++    let mut prev = String::new();
++    for s in sessions {
++        if hash_session(&prev, s) != s.hash {
++            return false;
++        }
++        prev.clone_from(&s.hash);
++    }
++    true
++}
++
++fn hash_session(prev: &str, s: &LogSession) -> String {
++    let mut plain = s.clone();
++    plain.hash = String::new();
++    let mut h = Sha256::new();
++    h.update(prev.as_bytes());
++    h.update(serde_json::to_vec(&plain).unwrap_or_default());
++    h.finalize().iter().map(|b| format!("{b:02x}")).collect()
++}
++
++/// The text a command removed and the text it inserted: what lies between the longest common
++/// start and end of `before` and `after`.
++fn diff<'a>(before: &'a str, after: &'a str) -> (&'a str, &'a str) {
++    let prefix: usize = before.chars().zip(after.chars()).take_while(|(a, b)| a == b).map(|(a, _)| a.len_utf8()).sum();
++    let (b_rest, a_rest) = (&before[prefix..], &after[prefix..]);
++    let suffix: usize = b_rest.chars().rev().zip(a_rest.chars().rev()).take_while(|(a, b)| a == b).map(|(a, _)| a.len_utf8()).sum();
++    let suffix = suffix.min(b_rest.len()).min(a_rest.len());
++    (&b_rest[..b_rest.len() - suffix], &a_rest[..a_rest.len() - suffix])
++}
++
++/// The body text and word count the log counts edits in.
++pub fn text_and_words(doc: &Document) -> (String, usize) {
++    (doc.plain_text(StoryRef::Body), doc.word_count())
++}
++
++/// A random document id: 32 hex digits.
++fn new_doc_id() -> String {
++    let mut h = Sha256::new();
++    h.update(crate::cmd::now_iso().as_bytes());
++    h.update(random_bytes());
++    h.finalize().iter().take(16).map(|b| format!("{b:02x}")).collect()
++}
++
++#[cfg(not(target_arch = "wasm32"))]
++fn random_bytes() -> [u8; 16] {
++    let mut b = [0u8; 16];
++    let _ = getrandom::fill(&mut b);
++    b
++}
++
++#[cfg(target_arch = "wasm32")]
++fn random_bytes() -> [u8; 16] {
++    let mut b = [0u8; 16];
++    for x in &mut b {
++        *x = (js_sys::Math::random() * 256.0) as u8;
++    }
++    b
++}
++
++fn craft_xml_esc(s: &str) -> String {
++    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
++}
++
++fn xml_unesc(s: &str) -> String {
++    s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")
++}
++
++/// Put `bytes` into `doc` as the custom XML part `part`, registered so the Word package writer
++/// stores it (as the Fit One Page store is).
++fn put_custom_part(doc: &mut Document, part: &str, bytes: Vec<u8>) {
++    const CUSTOM_XML_ROOTS: &str = "wordcraft:customXml.roots";
++    const EMBEDDED_PARTS: &str = "wordcraft:embedded.parts";
++    if let Some(old) = doc.passthrough.keys().find(|k| k.eq_ignore_ascii_case(part) && k.as_str() != part).cloned() {
++        doc.passthrough.remove(&old);
++    }
++    doc.passthrough.insert(part.into(), Arc::new(bytes));
++    let add = |doc: &mut Document, key: &str, entry: String| {
++        let mut text = doc.passthrough.get(key).map(|b| String::from_utf8_lossy(b).to_string()).unwrap_or_default();
++        if !text.to_ascii_lowercase().contains(&part.to_ascii_lowercase()) {
++            text.push_str(&entry);
++        }
++        doc.passthrough.insert(key.into(), Arc::new(text.into_bytes()));
++    };
++    add(doc, EMBEDDED_PARTS, format!("P\t{part}\tapplication/xml\n"));
++    add(doc, CUSTOM_XML_ROOTS, format!("D\thttp://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml\t{part}\n"));
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// The log survives a real save and open, and a hand-edited figure breaks the chain.
++    #[test]
++    fn log_round_trips_and_detects_edits() {
++        let mut doc = Document::from_text("Alpha");
++        let mut t = Tracker::fresh();
++        t.record(100, EditKind::Typing, "Alpha", "Alpha beta", 1, 2);
++        t.write_into(&mut doc);
++        let bytes = crate::io::save_bytes("a.texter", &doc).expect("save");
++        let back = crate::io::open_bytes("a.texter", &bytes).expect("open");
++        let r = Tracker::from_document(&back);
++        assert_eq!(r.file, t.file);
++        assert!(!r.tampered);
++        let mut edited = back.clone();
++        let mut f = r.file.clone();
++        f.sessions[0].typed += 1000;
++        let mut t2 = Tracker { file: f, ..Default::default() };
++        t2.file.sessions[0].hash = r.file.sessions[0].hash.clone();
++        let json = serde_json::to_string(&t2.file).unwrap();
++        let xml = format!(r#"<{ROOT} xmlns="{NS}" kind="{KIND}"><log>{}</log></{ROOT}>"#, craft_xml_esc(&json));
++        put_custom_part(&mut edited, PART, xml.into_bytes());
++        assert!(Tracker::from_document(&edited).tampered);
++    }
++
++    /// Pasting text copied in the document is internal; other text is external.
++    #[test]
++    fn pastes_are_told_apart() {
++        let mut t = Tracker::fresh();
++        t.note_copy("copied words");
++        t.record(10, EditKind::Paste, "a", "a copied words", 1, 3);
++        t.record(11, EditKind::Paste, "a copied words", "a copied words from far away", 3, 6);
++        let c = t.current.as_ref().unwrap();
++        assert!(c.pastes_internal == 1 && c.pastes_external == 1);
++    }
++
++    /// A long pause starts a new session.
++    #[test]
++    fn idle_splits_sessions() {
++        let mut t = Tracker::fresh();
++        t.record(10, EditKind::Typing, "", "a", 0, 1);
++        t.record(10 + IDLE_SECS + 1, EditKind::Typing, "a", "ab", 1, 1);
++        assert!(!t.file.sessions.is_empty());
++    }
++}
++
++/// With the `texter` feature: what the browser app does with files, through the commands.
++#[cfg(all(test, feature = "texter"))]
++mod texter_tests {
++    use crate::Session;
++    use serde_json::json;
++    use wordcraft_doc::Document;
++
++    fn b64(bytes: &[u8]) -> String {
++        const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
++        let mut out = String::new();
++        for c in bytes.chunks(3) {
++            let n = (u32::from(c[0]) << 16) | (u32::from(*c.get(1).unwrap_or(&0)) << 8) | u32::from(*c.get(2).unwrap_or(&0));
++            for i in 0..4 {
++                if i <= c.len() {
++                    out.push(A[(n >> (18 - 6 * i) & 63) as usize] as char);
++                } else {
++                    out.push('=');
++                }
++            }
++        }
++        out
++    }
++
++    /// A Word file without a log is refused; a `.texter` file saved by Texter opens again with
++    /// its log, which goes on counting.
++    #[test]
++    fn only_texter_files_open() {
++        let docx = crate::io::save_bytes("a.docx", &Document::from_text("Hallo")).unwrap();
++        let mut s = Session::new(Document::new());
++        assert!(s.run("file.open", &json!({"path": "a.docx", "data": b64(&docx)})).is_err());
++        assert!(s.run("file.open", &json!({"path": "a.texter", "data": b64(&docx)})).is_err());
++
++        s.run("text.insert", &json!({"text": "Hallo"})).unwrap();
++        let doc = s.doc.clone();
++        let logged = super::with_log(&mut s, &doc);
++        let bytes = crate::io::save_bytes("a.texter", &logged).unwrap();
++        let mut t = Session::new(Document::new());
++        t.run("file.open", &json!({"path": "a.texter", "data": b64(&bytes)})).unwrap();
++        let stats = t.run("review.workStats", &json!({})).unwrap();
++        assert_eq!(stats["totals"]["typed"], json!(5));
++        assert_eq!(stats["tampered"], json!(false));
++    }
++}
+diff --git a/crates/engine/src/session.rs b/crates/engine/src/session.rs
+index a019d90..ac12f1e 100644
+--- a/crates/engine/src/session.rs
++++ b/crates/engine/src/session.rs
+@@ -46,6 +46,8 @@ pub use view::{StylesPaneDock, ViewState};
+ /// every command works on; the other open documents wait in [`DocState`] values and are swapped
+ /// in when they become active (see [`Session::documents`]).
+ pub struct Session {
++    /// Texter: the writing log of each open document, by document id (outside undo).
++    pub protokoll: crate::protokoll::Logs,
+     pub doc: Document,
+     pub sel: Selection,
+     pub view: ViewState,
+diff --git a/crates/engine/src/session/documents.rs b/crates/engine/src/session/documents.rs
+index 2c43ae9..dfb230e 100644
+--- a/crates/engine/src/session/documents.rs
++++ b/crates/engine/src/session/documents.rs
+@@ -195,6 +195,8 @@ impl Session {
+         // open document has its own (then it goes in `DocState` and is swapped below) or the
+         // session shares it.
+         let Session {
++            // Shared: the writing logs are kept by document id.
++            protokoll: _,
+             // Per document.
+             doc: _,
+             sel: _,
+diff --git a/crates/engine/src/session/lifecycle.rs b/crates/engine/src/session/lifecycle.rs
+index 7f6dc4f..3fc3593 100644
+--- a/crates/engine/src/session/lifecycle.rs
++++ b/crates/engine/src/session/lifecycle.rs
+@@ -86,6 +86,7 @@ impl Session {
+             go_back_step,
+         } = DocState::new(doc, 1, ViewState::default());
+         Session {
++            protokoll: Default::default(),
+             doc,
+             sel,
+             view,
+diff --git a/crates/engine/src/session/run.rs b/crates/engine/src/session/run.rs
+index 8cf43e6..dddfe75 100644
+--- a/crates/engine/src/session/run.rs
++++ b/crates/engine/src/session/run.rs
+@@ -70,7 +70,16 @@ impl Session {
+         {
+             crate::cmd::md_source::before_command(self, id, mutates)?;
+         }
+-        self.run_command(id, params)
++        self.protokoll.depth += 1;
++        let r = self.run_command(id, params);
++        self.protokoll.depth -= 1;
++        if self.protokoll.depth == 0 && r.is_ok() && matches!(id, "edit.copy" | "edit.cut") {
++            let text = self.clipboard_text.clone();
++            let id = self.document_id;
++            let doc = &self.doc;
++            self.protokoll.map.entry(id).or_insert_with(|| crate::protokoll::Tracker::from_document(doc)).note_copy(&text);
++        }
++        r
+     }
+ 
+     /// Dispatches `id` through the command registry with transactional rollback on failure,
+@@ -363,6 +372,18 @@ impl Session {
+                     self.join_anchor = false;
+                 }
+             }
++            // Texter: count the edit in the document's writing log (the outermost command only).
++            if !no_op
++                && self.protokoll.depth == 1
++                && self.document_id == document_id_before
++                && let Some((before, ..)) = before_doc
++            {
++                let (b_text, b_words) = crate::protokoll::text_and_words(before);
++                let (a_text, a_words) = crate::protokoll::text_and_words(&self.doc);
++                let now = crate::cmd::now_unix();
++                let doc_id = self.document_id;
++                self.protokoll.tracker(doc_id, before).record(now, crate::protokoll::EditKind::of(id), &b_text, &a_text, b_words, a_words);
++            }
+         }
+         self.clamp_selection();
+         let mut ime_outcome = self.ime_edit_outcome;
+diff --git a/crates/engine/src/session/snapshot.rs b/crates/engine/src/session/snapshot.rs
+index e0d0c81..b917d85 100644
+--- a/crates/engine/src/session/snapshot.rs
++++ b/crates/engine/src/session/snapshot.rs
+@@ -68,6 +68,8 @@ impl Session {
+     /// whether a snapshot must cover it.
+     pub fn edit_snapshot(&self) -> EditSnapshot {
+         let Session {
++            // Texter's writing log is not an edit.
++            protokoll: _,
+             doc,
+             sel,
+             view: _,
+diff --git a/crates/ui-egui/src/app/commands.rs b/crates/ui-egui/src/app/commands.rs
+index 4587e4b..8237ada 100644
+--- a/crates/ui-egui/src/app/commands.rs
++++ b/crates/ui-egui/src/app/commands.rs
+@@ -142,6 +142,21 @@ impl WordApp {
+             // Inspect only the suffix bytes: no full-name allocation or UTF-8 slicing.
+             let has_pdf_suffix = name.as_bytes().last_chunk::<4>().is_some_and(|suffix| suffix.eq_ignore_ascii_case(b".pdf"));
+             let name = if id == "file.exportPdf" && !has_pdf_suffix { format!("{name}.pdf") } else { name };
++            // Texter: the document saves only as `.texter` (with its writing log); the only copy
++            // without the log is a PDF.
++            let texter_name = std::path::Path::new(&name).extension().is_some_and(|e| e.eq_ignore_ascii_case(wordcraft_engine::protokoll::EXT));
++            if wordcraft_engine::protokoll::TEXTER_ONLY {
++                let refused = match id {
++                    "file.save" | "file.saveAs" => !texter_name,
++                    "file.exportPng" => true,
++                    _ => false,
++                };
++                if refused {
++                    let msg = "Texter speichert nur als .texter-Datei; eine Kopie ohne Protokoll gibt es nur als PDF.".to_string();
++                    self.status(msg.clone());
++                    return Err(msg);
++                }
++            }
+             // A save with a password encrypts this and later saves (`file.save`'s `password`).
+             if matches!(id, "file.save" | "file.saveAs")
+                 && let Some(pw) = params.get("password").filter(|v| !v.is_null())
+@@ -163,11 +178,16 @@ impl WordApp {
+             if matches!(id, "file.save" | "file.saveAs") {
+                 self.session.stamp_save();
+             }
++            // Texter: a `.texter` file carries the writing log (the save closes the writing session).
++            let logged = (matches!(id, "file.save" | "file.saveAs") && texter_name).then(|| {
++                let doc = self.session.doc.clone();
++                wordcraft_engine::protokoll::with_log(&mut self.session, &doc)
++            });
+             // Word documents are encrypted with the document's password, if it has one.
+             let password =
+                 if matches!(id, "file.save" | "file.saveAs") { self.session.password.as_ref().map(wordcraft_engine::Password::as_str) } else { None };
+             let opts = wordcraft_engine::cmd::file::export_options(&self.session, &params);
+-            let bytes = match wordcraft_engine::io::save_bytes_with(&name, &self.session.doc, password, &opts) {
++            let bytes = match wordcraft_engine::io::save_bytes_with(&name, logged.as_ref().unwrap_or(&self.session.doc), password, &opts) {
+                 Ok(bytes) => bytes,
+                 Err(error) => {
+                     (
+@@ -995,6 +1015,7 @@ fn input_dialog_other(id: &str, params: &Value) -> Option<&'static str> {
+         "review.compare" if !has_value(params, "path") && !has_value(params, "text") => Some("compare"),
+         "review.combine" if !has_value(params, "path") && !has_value(params, "text") => Some("combine"),
+         "review.wordCount" if no_settings(params) => Some("wordCount"),
++        "review.workStats" => Some("workStats"),
+         "review.language" if no_settings(params) => Some("language"),
+         "tools.autocorrect" if no_settings(params) => Some("autoCorrect"),
+         "tools.templates" => Some("templates"),
+diff --git a/crates/ui-egui/src/app/files.rs b/crates/ui-egui/src/app/files.rs
+index ff9ad2c..4606c12 100644
+--- a/crates/ui-egui/src/app/files.rs
++++ b/crates/ui-egui/src/app/files.rs
+@@ -308,6 +308,10 @@ impl WordApp {
+         let stem = unnamed.then(first).flatten().unwrap_or_else(|| self.title_stem());
+         let markdown =
+             self.services.download.is_none() && self.session.path.as_deref().is_some_and(wordcraft_engine::cmd::md_source::is_markdown_file);
++        // Texter: documents save as `.texter`, with their writing log.
++        if wordcraft_engine::protokoll::TEXTER_ONLY {
++            return format!("{stem}.{}", wordcraft_engine::protokoll::EXT);
++        }
+         match ext {
+             Some(e) if markdown || wordcraft_engine::io::is_word_package(&e) => format!("{stem}.{e}"),
+             _ => format!("{stem}.docx"),
+diff --git a/crates/ui-egui/src/app/frame.rs b/crates/ui-egui/src/app/frame.rs
+index 91eb4b2..c0daf11 100644
+--- a/crates/ui-egui/src/app/frame.rs
++++ b/crates/ui-egui/src/app/frame.rs
+@@ -15,7 +15,14 @@ impl WordApp {
+     pub fn report_open_failure(&mut self, path: &str, error: &str) -> String {
+         log::warn!("{path}: {error}");
+         let msg = crate::i18n::fmt(crate::tl!("Couldn't open {path}: {error}"), &[("path", &crate::i18n::isolate_path(path)), ("error", error)]);
+-        self.status(msg.clone());
++        // Texter: a refused file (not a `.texter` file with its log) must not go unnoticed behind
++        // the File page, where the status bar doesn't show.
++        if wordcraft_engine::protokoll::TEXTER_ONLY {
++            self.dialog = Some(dialogs::Dialog::Notice { text: msg.clone() });
++            self.status_long(msg.clone());
++        } else {
++            self.status(msg.clone());
++        }
+         msg
+     }
+ 
+diff --git a/crates/ui-egui/src/chrome.rs b/crates/ui-egui/src/chrome.rs
+index 72478c7..e03060f 100644
+--- a/crates/ui-egui/src/chrome.rs
++++ b/crates/ui-egui/src/chrome.rs
+@@ -860,6 +860,17 @@ pub fn status_bar(app: &mut WordApp, ui: &mut Ui) {
+                             let _ = app.run("ui.dialog", json!({"name": "wordCount"}));
+                         }
+                     }
++                    // Texter: the writing log always runs, and says so; a click shows it.
++                    if wordcraft_engine::protokoll::TEXTER_ONLY
++                        && let Some(log) = st(ui, "● Protokoll läuft")
++                    {
++                        let log = log.on_hover_text(
++                            "Texter zeichnet Schreibsitzungen, Schreibzeit, getippte, gelöschte und eingefügte Zeichen auf und speichert sie in der .texter-Datei. Klicken zeigt die Arbeitsstatistik.",
++                        );
++                        if log.clicked() {
++                            let _ = app.run("ui.dialog", json!({"name": "workStats"}));
++                        }
++                    }
+                     if app.session.sel.focus.story != StoryRef::Body && !crate::canvas::in_text_box(app) {
+                         let label = match crate::canvas::part_kind(app, app.session.sel.focus.story) {
+                             Some(PartKind::Footnote) => tl!("Editing footnote"),
+diff --git a/crates/ui-egui/src/dialogs.rs b/crates/ui-egui/src/dialogs.rs
+index b2c0037..7913ab2 100644
+--- a/crates/ui-egui/src/dialogs.rs
++++ b/crates/ui-egui/src/dialogs.rs
+@@ -216,6 +216,14 @@ pub enum Dialog {
+     WordCount {
+         stats: Value,
+     },
++    /// Texter: a message that must be read (a file Texter refuses to open).
++    Notice {
++        text: String,
++    },
++    /// Texter: the writing log of the document.
++    WorkStats {
++        stats: Value,
++    },
+     Zoom {
+         percent: f32,
+     },
+@@ -476,6 +484,8 @@ impl Dialog {
+             Dialog::Link { .. } => "link",
+             Dialog::Bookmark { .. } => "bookmark",
+             Dialog::WordCount { .. } => "wordCount",
++            Dialog::WorkStats { .. } => "workStats",
++            Dialog::Notice { .. } => "notice",
+             Dialog::Zoom { .. } => "zoom",
+             Dialog::Watermark { .. } => "watermark",
+             Dialog::Phonetic { .. } => "phonetic",
+@@ -675,6 +685,7 @@ impl Dialog {
+                 Dialog::Link { url: "https://".into(), text: app.session.selected_text(), place: false, targets: None, pick: None, focus: true }
+             }
+             "bookmark" => Dialog::Bookmark { name: bookmark_at_caret(&app.session), by_location: false, hidden: false, deleted: false },
++            "workStats" => Dialog::WorkStats { stats: app.session.run("review.workStats", &json!({})).unwrap_or_default() },
+             "wordCount" => Dialog::WordCount { stats: app.session.run("review.wordCount", &json!({})).unwrap_or_default() },
+             "zoom" => Dialog::Zoom { percent: (app.session.view.zoom * 100.0).round() },
+             "watermark" => Dialog::Watermark { text: "CONFIDENTIAL".into(), diagonal: true },
+diff --git a/crates/ui-egui/src/dialogs/chrome.rs b/crates/ui-egui/src/dialogs/chrome.rs
+index dbe2f6a..92e1fba 100644
+--- a/crates/ui-egui/src/dialogs/chrome.rs
++++ b/crates/ui-egui/src/dialogs/chrome.rs
+@@ -173,6 +173,8 @@ pub fn show(app: &mut WordApp, ctx: &egui::Context) {
+         Dialog::Link { .. } => "Insert Hyperlink",
+         Dialog::Bookmark { .. } => "Bookmark",
+         Dialog::WordCount { .. } => "Word Count",
++        Dialog::WorkStats { .. } => "Arbeitsstatistik",
++        Dialog::Notice { .. } => "Texter",
+         Dialog::Zoom { .. } => "Zoom",
+         Dialog::Watermark { .. } => "Custom Watermark",
+         Dialog::Phonetic { .. } => "Phonetic Guide",
+diff --git a/crates/ui-egui/src/dialogs/dispatch.rs b/crates/ui-egui/src/dialogs/dispatch.rs
+index 3fda0e0..b1694fd 100644
+--- a/crates/ui-egui/src/dialogs/dispatch.rs
++++ b/crates/ui-egui/src/dialogs/dispatch.rs
+@@ -25,6 +25,13 @@ pub(super) fn body(app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+         Dialog::Link { .. } => link_dialog(app, ui, d),
+         Dialog::Bookmark { name, by_location, hidden, deleted } => bookmark(app, ui, name, by_location, hidden, deleted),
+         Dialog::WordCount { .. } => word_count_dialog(app, ui, d),
++        Dialog::WorkStats { .. } => work_stats_dialog(app, ui, d),
++        Dialog::Notice { text } => {
++            ui.set_max_width(420.0);
++            ui.label(text.as_str());
++            let (ok, cancel) = buttons(ui, tl!("Close"));
++            ok || cancel
++        }
+         Dialog::Zoom { .. } => zoom_dialog(app, ui, d),
+         Dialog::Watermark { .. } => watermark_dialog(app, ui, d),
+         Dialog::Phonetic { .. } => phonetic_dialog(app, ui, d),
+@@ -817,6 +824,78 @@ fn link_dialog(app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     ok || cancel
+ }
+ 
++/// Texter: the writing log as a table, a row per writing session, with the totals below.
++fn work_stats_dialog(_app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
++    let Dialog::WorkStats { stats } = d else {
++        return false;
++    };
++    let n = |v: &Value, k: &str| v.get(k).and_then(Value::as_u64).unwrap_or(0);
++    let when = |secs: u64| {
++        let local = i64::try_from(secs).unwrap_or(0) + wordcraft_engine::cmd::local_offset_secs(secs);
++        let (y, m, day) = wordcraft_engine::cmd::civil_from_days(local.div_euclid(86_400));
++        let t = local.rem_euclid(86_400);
++        format!("{day:02}.{m:02}.{y} {:02}:{:02}", t / 3600, t % 3600 / 60)
++    };
++    let mins = |secs: u64| format!("{} min", secs.div_ceil(60));
++    if stats.get("tampered").and_then(Value::as_bool) == Some(true) {
++        ui.colored_label(ui.visuals().error_fg_color, "Achtung: Das Protokoll wurde außerhalb von Texter verändert.");
++    }
++    ui.label("Texter zeichnet auf, wann und wie dieser Text entstanden ist. Gespeichert werden nur Kennzahlen, keine Textinhalte.");
++    ui.add_space(6.0);
++    let empty = Vec::new();
++    let sessions = stats.get("sessions").and_then(Value::as_array).unwrap_or(&empty);
++    egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
++        crate::rtl::Table::new("workstats").columns(7).spacing(vec2(14.0, 4.0)).show(ui, |t| {
++            t.row(|r| {
++                for h in ["Sitzung", "Beginn", "Schreibzeit", "Wörter", "Getippt", "Gelöscht", "Eingefügt (intern / extern)"] {
++                    r.cell(|ui| ui.strong(h));
++                }
++            });
++            for (i, s) in sessions.iter().enumerate() {
++                let open = s.get("open").and_then(Value::as_bool) == Some(true);
++                t.row(|r| {
++                    r.cell(|ui| ui.label(if open { format!("{} (läuft)", i + 1) } else { (i + 1).to_string() }));
++                    r.cell(|ui| ui.label(when(n(s, "start"))));
++                    r.cell(|ui| ui.label(mins(n(s, "activeSecs"))));
++                    r.cell(|ui| ui.label(format!("{} → {}", n(s, "wordsStart"), n(s, "wordsEnd"))));
++                    r.cell(|ui| ui.label(n(s, "typed").to_string()));
++                    r.cell(|ui| ui.label(n(s, "deleted").to_string()));
++                    r.cell(|ui| {
++                        ui.label(format!(
++                            "{}× {} Z. / {}× {} Z.",
++                            n(s, "pastesInternal"),
++                            n(s, "pastesInternalChars"),
++                            n(s, "pastesExternal"),
++                            n(s, "pastesExternalChars")
++                        ))
++                    });
++                });
++            }
++        });
++    });
++    let tot = stats.get("totals").cloned().unwrap_or_default();
++    ui.add_space(6.0);
++    ui.label(format!(
++        "Insgesamt: {} Sitzungen, {} Schreibzeit, {} Wörter, {} Zeichen getippt, {} Zeichen von außen eingefügt.",
++        n(&tot, "sessions"),
++        mins(n(&tot, "activeSecs")),
++        n(stats, "words"),
++        n(&tot, "typed"),
++        n(&tot, "pastesExternalChars")
++    ));
++    let large = stats.get("largeInserts").and_then(Value::as_array).cloned().unwrap_or_default();
++    if !large.is_empty() {
++        ui.add_space(6.0);
++        ui.strong("Große Einfügungen");
++        for l in &large {
++            let ext = l.get("external").and_then(Value::as_bool) == Some(true);
++            ui.label(format!("{}: {} Zeichen, {}", when(n(l, "at")), n(l, "chars"), if ext { "von außen" } else { "aus diesem Dokument" }));
++        }
++    }
++    let (ok, cancel) = buttons(ui, tl!("Close"));
++    ok || cancel
++}
++
+ fn word_count_dialog(app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     let Dialog::WordCount { stats } = d else {
+         return false;
+diff --git a/crates/ui-egui/src/ribbon/review.rs b/crates/ui-egui/src/ribbon/review.rs
+index 7cc101c..48a52bb 100644
+--- a/crates/ui-egui/src/ribbon/review.rs
++++ b/crates/ui-egui/src/ribbon/review.rs
+@@ -15,6 +15,14 @@ pub(super) fn review(app: &mut WordApp, ui: &mut Ui) {
+                 "Word Count",
+                 crate::widgets::ButtonAction::new("ui.dialog", json!({"name": "wordCount"}), false),
+             );
++            small(
++                ui,
++                app,
++                "wordCount",
++                Some("Arbeitsstatistik"),
++                "Arbeitsstatistik",
++                crate::widgets::ButtonAction::new("ui.dialog", json!({"name": "workStats"}), false),
++            );
+         });
+     });
+     group(ui, "Accessibility", None, app, |ui, app| {
+diff --git a/crates/ui-egui/src/state.rs b/crates/ui-egui/src/state.rs
+index c0fb7b6..6f589ac 100644
+--- a/crates/ui-egui/src/state.rs
++++ b/crates/ui-egui/src/state.rs
+@@ -73,5 +73,5 @@ impl AutoSaveBlock {
+ /// AutoSave writes only these formats.
+ pub fn keeps_everything(name: &str) -> bool {
+     let ext = std::path::Path::new(name).extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+-    matches!(ext.as_str(), "docx" | "docm" | "dotx" | "dotm" | "odt" | "ott" | "fodt" | "rtf" | "json" | "xml")
++    matches!(ext.as_str(), "docx" | "docm" | "dotx" | "dotm" | "odt" | "ott" | "fodt" | "rtf" | "json" | "xml" | "texter")
+ }
