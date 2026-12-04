@@ -26,7 +26,7 @@ Offene Änderungen am Programm. Erledigtes steht in `build/README.md`.
 
 - **Standard-Korrektursprache Deutsch (Deutschland)**: Rechtschreib- und Grammatikprüfung sollen ohne weitere Einstellung mit Deutsch (Deutschland, de-DE) arbeiten. (Eingetragen 2026-12-04, Carsten)
 
-- **„WordCraft“ und „WordCrafter“ heißen für Nutzer „Texter“**: überall, wo der Name sichtbar ist (Fenstertitel, Menüs, Dialoge, Meldungen, Hilfetexte, Seitentitel im Browser). Der Hinweis, dass Texter auf WordCraft beruht, und die Lizenzangaben (MIT/Apache-2.0) bleiben erhalten. Siehe auch den Eintrag „Texter User“ oben.
+- **„WordCraft“ und „WordCrafter“ heißen für Nutzer „Texter“**: überall, wo der Name sichtbar ist (Fenstertitel, Menüs, Dialoge, Meldungen, Hilfetexte, Seitentitel im Browser). Ausnahme: Im Copyright-Vermerk bleibt „WordCraft“ stehen, ebenso der Hinweis, dass Texter auf WordCraft beruht, und die Lizenzangaben (MIT/Apache-2.0). Siehe auch den Eintrag „Texter User“ oben.
 
   Im Code: die Texte in `crates/ui-egui/src` und `apps/wordcraft-web` (Seitentitel in `index.html`), außerdem die deutschen Texte in `build/texter-de.tsv`. (Eingetragen 2026-12-04, Carsten)
 
