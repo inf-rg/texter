@@ -10,6 +10,10 @@ Offene Änderungen am Programm. Erledigtes steht in `build/README.md`.
 
   Im Code: Abschnitt „Privacy for this document“ in `crates/ui-egui/src/options.rs` und der Befehl `file.privacyOptions` in der Engine. (Eingetragen 2026-12-04, Carsten)
 
+- **Recherche-Assistent** (Register Verweise, Gruppe „Research“, Befehl „Researcher“): samt zugehörigem Code entfernen.
+
+  Im Code: Befehl `references.researcher` in `crates/engine/src/cmd/citations.rs`, Eintrag in `crates/engine/src/catalog.rs`, Schaltfläche in `crates/ui-egui/src/ribbon/references.rs`, Tastenhinweis in `crates/ui-egui/src/keytips.rs` und das Symbol in `crates/ui-egui/src/icons.rs`. (Eingetragen 2026-12-04, Carsten)
+
 ## Zu ändern
 
 - **Standardbenutzer heißt „Texter User“** statt „WordCraft User“. Das ist der Name, unter dem Kommentare und Änderungen erscheinen, solange niemand einen eigenen Namen eingetragen hat.
