@@ -8,6 +8,8 @@ on:
     branches: [main]
     paths:
       - "build/**"
+      # Die Roadmap ändert nichts am Programm.
+      - "!build/ROADMAP.md"
       - ".github/workflows/texter-build.yml"
 
 permissions:
