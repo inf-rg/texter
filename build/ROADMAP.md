@@ -14,6 +14,10 @@ Offene Änderungen am Programm. Erledigtes steht in `build/README.md`.
 
   Im Code: Befehl `references.researcher` in `crates/engine/src/cmd/citations.rs`, Eintrag in `crates/engine/src/catalog.rs`, Schaltfläche in `crates/ui-egui/src/ribbon/references.rs`, Tastenhinweis in `crates/ui-egui/src/keytips.rs` und das Symbol in `crates/ui-egui/src/icons.rs`. (Eingetragen 2026-12-04, Carsten)
 
+- **Dokumentenvergleich** („Vergleichen“ im Register Überprüfen): samt allem zugehörigen Code entfernen.
+
+  Im Code: Befehl `review.compare` mit `crates/engine/src/cmd/tools/compare.rs` (Registrierung in `cmd/tools/specs.rs`, Verweise in `session/run.rs`, `cmd/fmt_revisions.rs` und `catalog.rs`), Dialog in `crates/ui-egui/src/dialogs/dialogs_review.rs`, Schaltfläche in `ribbon/review.rs`, Tastenhinweis in `keytips.rs`, Aufruf in `app/commands.rs` und die Dateiauswahl in `file_dialogs.rs`. (Eingetragen 2026-12-04, Carsten)
+
 ## Zu ändern
 
 - **Standardbenutzer heißt „Texter User“** statt „WordCraft User“. Das ist der Name, unter dem Kommentare und Änderungen erscheinen, solange niemand einen eigenen Namen eingetragen hat.
