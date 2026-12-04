@@ -1,0 +1,38 @@
+# Texter: deutsche Texte für die Texter-Ergänzungen (an locales/de/wordcraft.tsv angehängt).
+# Spalten wie in craft-i18n: Kontext <TAB> Englisch <TAB> Deutsch. Eigene Formulierungen.
+	Work Statistics	Arbeitsstatistik
+	Editing Journal	Bearbeitungsjournal
+	Remove Editing Journal	Bearbeitungsjournal entfernen
+	Writing log on	Protokoll läuft
+	Texter records how this text is written and keeps the record in the .texter file. Click to see the work statistics.	Texter zeichnet auf, wie dieser Text entsteht, und speichert die Aufzeichnung in der .texter-Datei. Klicken zeigt die Arbeitsstatistik.
+	Texter opens only .texter files.	Texter öffnet nur .texter-Dateien.
+	This file has no Texter log, so it can't be opened.	Diese Datei enthält kein Texter-Protokoll und kann nicht geöffnet werden.
+	Warning: the log was changed outside Texter.	Achtung: Das Protokoll wurde außerhalb von Texter verändert.
+	Warning: the text doesn't match its editing journal. It was changed outside Texter, or the journal is missing.	Achtung: Der Text passt nicht zu seinem Bearbeitungsjournal. Er wurde außerhalb von Texter verändert, oder das Journal fehlt.
+	The text matches its editing journal.	Der Text stimmt mit seinem Bearbeitungsjournal überein.
+	Texter records when and how this text was written: the writing sessions with their figures, and an editing journal of every change. Text pasted from elsewhere is stored for the teacher.	Texter zeichnet auf, wann und wie dieser Text entstanden ist: die Schreibsitzungen mit ihren Kennzahlen und ein Bearbeitungsjournal aller Änderungen. Von außen eingefügter Text wird für die Lehrkraft gespeichert.
+	Session	Sitzung
+	Writing time	Schreibzeit
+	Typed	Getippt
+	Pasted (this document / elsewhere)	Eingefügt (intern / extern)
+	{n} (running)	{n} (läuft)
+	{n} min	{n} min
+	{a}× {b} chars / {c}× {d} chars	{a}× {b} Z. / {c}× {d} Z.
+	Total: {sessions} sessions, {time} writing time, {words} words, {typed} characters typed, {external} characters pasted from elsewhere.	Insgesamt: {sessions} Sitzungen, {time} Schreibzeit, {words} Wörter, {typed} Zeichen getippt, {external} Zeichen von außen eingefügt.
+	Large insertions	Große Einfügungen
+	from elsewhere	von außen
+	from this document	aus diesem Dokument
+	{time}: {n} characters, {from}	{time}: {n} Zeichen, {from}
+	Editing journal	Bearbeitungsjournal
+	Journal removed on {time}	Journal entfernt am {time}
+	No school key is built in: text pasted from elsewhere is journaled by its length only.	Kein Schulschlüssel eingebaut: Von außen eingefügter Text wird nur mit seiner Länge im Journal vermerkt.
+	{n} entries	{n} Einträge
+	Show Journal	Journal anzeigen
+	Pasted from this document	Aus diesem Dokument eingefügt
+	Pasted from elsewhere	Von außen eingefügt
+	Undo or Redo	Rückgängig oder Wiederholen
+	Other change	Andere Änderung
+	[{n} characters]	[{n} Zeichen]
+	Remove the editing journal? Only do this once the work has been assessed. The figures above stay, and the removal is recorded.	Bearbeitungsjournal entfernen? Nur tun, wenn die Arbeit bewertet ist. Die Kennzahlen oben bleiben, und das Entfernen wird vermerkt.
+	Remove Journal	Journal entfernen
+	Remove Journal…	Journal entfernen…

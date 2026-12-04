@@ -1,0 +1,1314 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 3bed94a..b90eb32 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -116,13 +116,23 @@ version = "2.0.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
+ 
++[[package]]
++name = "aead"
++version = "0.5.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "d122413f284cf2d62fb1b7db97e02edb8cda96d769b16e443a4f6195e35662b0"
++dependencies = [
++ "crypto-common 0.1.7",
++ "generic-array",
++]
++
+ [[package]]
+ name = "aes"
+ version = "0.9.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "35f0f96ce78e38c3dc6d8948aa8163d06385be74000f3c7a95bf1eef35d3ea32"
+ dependencies = [
+- "cipher",
++ "cipher 0.5.2",
+  "cpubits",
+  "cpufeatures 0.3.1",
+ ]
+@@ -247,7 +257,7 @@ dependencies = [
+  "objc2-foundation 0.3.2",
+  "parking_lot",
+  "percent-encoding",
+- "windows-sys 0.52.0",
++ "windows-sys 0.61.2",
+  "wl-clipboard-rs",
+  "x11rb",
+ ]
+@@ -553,6 +563,15 @@ version = "2.13.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
+ 
++[[package]]
++name = "blake2"
++version = "0.10.6"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "46502ad458c9a52b69d4d4d32775c788b7a1b85e8bc9d482d92250fc0e3f8efe"
++dependencies = [
++ "digest 0.10.7",
++]
++
+ [[package]]
+ name = "block-buffer"
+ version = "0.10.4"
+@@ -843,6 +862,17 @@ dependencies = [
+  "windows-link",
+ ]
+ 
++[[package]]
++name = "cipher"
++version = "0.4.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "773f3b9af64447d2ce9850330c473515014aa235e6a783b02db81ff39e4a3dad"
++dependencies = [
++ "crypto-common 0.1.7",
++ "inout 0.1.4",
++ "zeroize",
++]
++
+ [[package]]
+ name = "cipher"
+ version = "0.5.2"
+@@ -850,7 +880,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "e8cf2a2c93cd704877c0858356ed03480ff301ee950b43f1cbe4573b088bfa6c"
+ dependencies = [
+  "crypto-common 0.2.2",
+- "inout",
++ "inout 0.2.2",
+ ]
+ 
+ [[package]]
+@@ -1617,6 +1647,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
+ dependencies = [
+  "generic-array",
++ "rand_core 0.6.4",
+  "typenum",
+ ]
+ 
+@@ -1629,6 +1660,36 @@ dependencies = [
+  "hybrid-array",
+ ]
+ 
++[[package]]
++name = "crypto_box"
++version = "0.9.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "16182b4f39a82ec8a6851155cc4c0cda3065bb1db33651726a29e1951de0f009"
++dependencies = [
++ "aead",
++ "blake2",
++ "crypto_secretbox",
++ "curve25519-dalek",
++ "salsa20",
++ "subtle",
++ "zeroize",
++]
++
++[[package]]
++name = "crypto_secretbox"
++version = "0.1.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "b9d6cf87adf719ddf43a805e92c6870a531aedda35ff640442cbaf8674e141e1"
++dependencies = [
++ "aead",
++ "cipher 0.4.4",
++ "generic-array",
++ "poly1305",
++ "salsa20",
++ "subtle",
++ "zeroize",
++]
++
+ [[package]]
+ name = "ctutils"
+ version = "0.4.7"
+@@ -1644,6 +1705,32 @@ version = "1.2.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
+ 
++[[package]]
++name = "curve25519-dalek"
++version = "4.1.3"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "97fb8b7c4503de7d6ae7b42ab72a5a59857b4c937ec27a3d4539dba95b5ab2be"
++dependencies = [
++ "cfg-if",
++ "cpufeatures 0.2.17",
++ "curve25519-dalek-derive",
++ "fiat-crypto",
++ "rustc_version",
++ "subtle",
++ "zeroize",
++]
++
++[[package]]
++name = "curve25519-dalek-derive"
++version = "0.1.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "f46882e17999c6cc590af592290432be3bce0428cb0d5f8b6715e4dc7b383eb3"
++dependencies = [
++ "proc-macro2",
++ "quote",
++ "syn 2.0.119",
++]
++
+ [[package]]
+ name = "der"
+ version = "0.7.10"
+@@ -1689,6 +1776,7 @@ checksum = "9ed9a281f7bc9b7576e61468ba615a66a5c8cfdff42420a70aa82701a3b1e292"
+ dependencies = [
+  "block-buffer 0.10.4",
+  "crypto-common 0.1.7",
++ "subtle",
+ ]
+ 
+ [[package]]
+@@ -2041,7 +2129,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb"
+ dependencies = [
+  "libc",
+- "windows-sys 0.52.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -2128,6 +2216,12 @@ version = "1.1.0"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "3296eb97d869113eaf148a6bdf01884e90b3828ad7ae2340b0f93362fc158611"
+ 
++[[package]]
++name = "fiat-crypto"
++version = "0.2.9"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "28dea519a9695b9977216879a3ebfddf92f1c08c05d984f8996aecd6ecdc811d"
++
+ [[package]]
+ name = "filetime"
+ version = "0.2.29"
+@@ -2322,7 +2416,7 @@ checksum = "94e7099f6313ecacbe1256e8ff9d617b75d1bcb16a6fddef94866d225a01a14a"
+ dependencies = [
+  "io-lifetimes 2.0.4",
+  "rustix 1.1.5",
+- "windows-sys 0.52.0",
++ "windows-sys 0.59.0",
+ ]
+ 
+ [[package]]
+@@ -2413,6 +2507,7 @@ checksum = "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"
+ dependencies = [
+  "typenum",
+  "version_check",
++ "zeroize",
+ ]
+ 
+ [[package]]
+@@ -3186,6 +3281,15 @@ dependencies = [
+  "hashbrown 0.17.1",
+ ]
+ 
++[[package]]
++name = "inout"
++version = "0.1.4"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "879f10e63c20629ecabbb64a8010319738c66a5cd0c29b02d63d272b03751d01"
++dependencies = [
++ "generic-array",
++]
++
+ [[package]]
+ name = "inout"
+ version = "0.2.2"
+@@ -3202,7 +3306,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "20fd6de4ccfcc187e38bc21cfa543cb5a302cb86a8b114eb7f0bf0dc9f8ac00f"
+ dependencies = [
+  "io-lifetimes 3.0.1",
+- "windows-sys 0.52.0",
++ "windows-sys 0.59.0",
+ ]
+ 
+ [[package]]
+@@ -4077,6 +4181,12 @@ version = "1.21.4"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
+ 
++[[package]]
++name = "opaque-debug"
++version = "0.3.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "c08d65885ee38876c4f86fa503fb49d7b507c2b62552df7c70b2fce627e06381"
++
+ [[package]]
+ name = "open"
+ version = "5.4.5"
+@@ -4138,7 +4248,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "7d8fae84b431384b68627d0f9b3b1245fcf9f46f6c0e3dc902e9dce64edd1967"
+ dependencies = [
+  "libc",
+- "windows-sys 0.52.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -4410,6 +4520,17 @@ version = "1.0.1"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "bc6355899e1c9462875b6757c79f3caa011a1fdae12bbb1a2e72dd1f234f8336"
+ 
++[[package]]
++name = "poly1305"
++version = "0.8.0"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "8159bd90725d2df49889a078b54f4f79e87f1f8a8444194cdca81d38f5393abf"
++dependencies = [
++ "cpufeatures 0.2.17",
++ "opaque-debug",
++ "universal-hash",
++]
++
+ [[package]]
+ name = "polycool"
+ version = "0.4.0"
+@@ -4619,7 +4740,7 @@ dependencies = [
+  "once_cell",
+  "socket2",
+  "tracing",
+- "windows-sys 0.52.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -4970,7 +5091,7 @@ dependencies = [
+  "errno",
+  "libc",
+  "linux-raw-sys 0.12.1",
+- "windows-sys 0.52.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -5039,7 +5160,7 @@ dependencies = [
+  "security-framework",
+  "security-framework-sys",
+  "webpki-root-certs",
+- "windows-sys 0.52.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -5096,6 +5217,15 @@ version = "1.0.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "04d056b875a9d2e6cb9a61d127afee9ac5999b9f87bcb32079d1318e505be714"
+ 
++[[package]]
++name = "salsa20"
++version = "0.10.2"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "97a22f5af31f73a954c10289c93e8a50cc23d971e80ee446f1f6f7137a088213"
++dependencies = [
++ "cipher 0.4.4",
++]
++
+ [[package]]
+ name = "same-file"
+ version = "1.0.6"
+@@ -5834,7 +5964,7 @@ dependencies = [
+  "getrandom 0.4.3",
+  "once_cell",
+  "rustix 1.1.5",
+- "windows-sys 0.52.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -6236,6 +6366,16 @@ version = "0.2.2"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "b4ac048d71ede7ee76d585517add45da530660ef4390e49b098733c6e897f254"
+ 
++[[package]]
++name = "universal-hash"
++version = "0.5.1"
++source = "registry+https://github.com/rust-lang/crates.io-index"
++checksum = "fc1de2c688dc15305988b563c3854064043356019f97a4b46276fe734c4f07ea"
++dependencies = [
++ "crypto-common 0.1.7",
++ "subtle",
++]
++
+ [[package]]
+ name = "untrusted"
+ version = "0.7.1"
+@@ -6840,7 +6980,7 @@ version = "0.1.11"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
+ dependencies = [
+- "windows-sys 0.52.0",
++ "windows-sys 0.61.2",
+ ]
+ 
+ [[package]]
+@@ -7159,7 +7299,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "3f3fd376f71958b862e7afb20cfe5a22830e1963462f3a17f49d82a6c1d1f42d"
+ dependencies = [
+  "bitflags 2.13.2",
+- "windows-sys 0.52.0",
++ "windows-sys 0.59.0",
+ ]
+ 
+ [[package]]
+@@ -7303,12 +7443,14 @@ dependencies = [
+  "craft-mime",
+  "craft-proof",
+  "craft-zip",
++ "crypto_box",
+  "encoding_rs",
+  "getrandom 0.3.4",
+  "image",
+  "js-sys",
+  "libc",
+  "log",
++ "rand_core 0.6.4",
+  "regex",
+  "regex-automata",
+  "rustix 1.1.5",
+@@ -7316,6 +7458,7 @@ dependencies = [
+  "serde_json",
+  "sha2 0.11.1",
+  "thiserror 2.0.21",
++ "wasm-bindgen",
+  "wordcraft-doc",
+  "wordcraft-docbin",
+  "wordcraft-docx",
+diff --git a/crates/engine/Cargo.toml b/crates/engine/Cargo.toml
+index fe9f433..2e3ca0c 100644
+--- a/crates/engine/Cargo.toml
++++ b/crates/engine/Cargo.toml
+@@ -39,10 +39,15 @@ image = { workspace = true }
+ zeroize = { workspace = true }
+ # Texter: the writing log's hash chain.
+ sha2 = { workspace = true }
++# Texter: the content of text pasted from elsewhere is sealed for the teacher (X25519 sealed box).
++crypto_box = { version = "0.9.1", default-features = false, features = ["salsa20", "seal", "rand_core"] }
++rand_core = "0.6"
+ 
+ [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+ # The browser clock for `now_iso` (`SystemTime::now()` panics on wasm32-unknown-unknown).
+ js-sys = "0.3"
++# Texter: the browser's cryptographic random numbers (crypto.getRandomValues).
++wasm-bindgen = "0.2"
+ 
+ [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ getrandom = { workspace = true }
+diff --git a/crates/engine/src/cmd/review.rs b/crates/engine/src/cmd/review.rs
+index 2154f68..6b9be55 100644
+--- a/crates/engine/src/cmd/review.rs
++++ b/crates/engine/src/cmd/review.rs
+@@ -74,7 +74,7 @@ pub fn specs() -> Vec<CommandSpec> {
+             )
+             .pure(),
+         // Texter: the writing log of the active document, as figures.
+-        CommandSpec::new("review.workStats", "Arbeitsstatistik", "Review › Proofing", |s, _| {
++        CommandSpec::new("review.workStats", "Work Statistics", "Review › Proofing", |s, _| {
+             let id = s.document_id();
+             let words = s.doc.word_count();
+             let mut v = s.protokoll.tracker(id, &s.doc).to_json();
+@@ -83,7 +83,35 @@ pub fn specs() -> Vec<CommandSpec> {
+             }
+             Ok(v)
+         })
+-        .params(r#"{} → {"docId", "tampered": bool (the log was changed outside Texter), "words", "sessions": [{"open", "start", "end" (Unix seconds), "activeSecs", "wordsStart", "wordsEnd", "typed", "deleted", "pastesInternal", "pastesInternalChars", "pastesExternal", "pastesExternalChars"}], "largeInserts": [{"at", "chars", "external"}], "totals": {…}}"#)
++        .params(r#"{} → {"docId", "tampered": bool (the log was changed outside Texter), "words", "journal": {"entries", "checked": bool|null (replaying the file's journal gave its text), "removed": [Unix seconds], "sealing": bool (external pastes are stored encrypted for the teacher)}, "sessions": [{"open", "start", "end" (Unix seconds), "activeSecs", "wordsStart", "wordsEnd", "typed", "deleted", "pastesInternal", "pastesInternalChars", "pastesExternal", "pastesExternalChars"}], "largeInserts": [{"at", "chars", "external"}], "totals": {…}}"#)
++        .pure(),
++        // Texter: the editing journal as the student may see it: pasted text from elsewhere
++        // shows only its length.
++        CommandSpec::new("review.journal", "Editing Journal", "Review › Proofing", |s, _| {
++            let id = s.document_id();
++            let t = s.protokoll.tracker(id, &s.doc);
++            let entries: Vec<Value> = t
++                .journal
++                .entries
++                .iter()
++                .map(|e| json!({"t": e.t, "kind": e.k, "at": e.at, "del": e.del, "ins": e.ins, "hidden": e.hidden}))
++                .collect();
++            Ok(json!({"entries": entries, "removed": t.journal.removed}))
++        })
++        .params(r#"{} → {"entries": [{"t" (Unix seconds, start of its 10-second block), "kind": "t" typed | "i" pasted from this document | "x" from elsewhere | "u" undo/redo | "o" other, "at" (characters into the body), "del", "ins", "hidden" (characters from elsewhere, not shown)}], "removed": [Unix seconds]}"#)
++        .pure(),
++        // Texter: empty the editing journal once the work is assessed. The log's figures stay,
++        // and the removal is recorded with its time.
++        CommandSpec::new("review.removeJournal", "Remove Editing Journal", "Review › Proofing", |s, _| {
++            let id = s.document_id();
++            let (text, words) = crate::protokoll::text_and_words(&s.doc);
++            let now = crate::cmd::now_unix();
++            s.protokoll.tracker(id, &s.doc).remove_journal(now, &text, words);
++            s.dirty = true;
++            Ok(json!({"removed": now}))
++        })
++        .params(r#"{} → {"removed": Unix seconds}"#)
++        // Outside the document and its undo: as pure, the run keeps the `dirty` set above.
+         .pure(),
+         CommandSpec::new("review.wordCount", "Word Count", "Review › Proofing", word_count)
+             .params(r#"{"includeTextBoxes"?: bool}"#)
+diff --git a/crates/engine/src/journal.rs b/crates/engine/src/journal.rs
+new file mode 100644
+index 0000000..0762a51
+--- /dev/null
++++ b/crates/engine/src/journal.rs
+@@ -0,0 +1,324 @@
++//! Texter: the editing journal (Bearbeitungsjournal) beside the writing log.
++//!
++//! Where the log keeps figures, the journal keeps what changed: each edit as the place in the
++//! body text, the text removed and the text put in, so the document can be rebuilt as it stood at
++//! any time. Typing is kept in 10-second blocks: an entry's time is the start of its block, and
++//! typing that goes on at the same place within the block joins the entry before it, so the
++//! rhythm of single keystrokes is not kept.
++//!
++//! Text pasted from elsewhere is not kept readable: its content is sealed with the school's
++//! public key (an X25519 sealed box), which only the teacher module can open, and the entry keeps
++//! only its length. Without a public key built in, that content is not kept at all.
++//!
++//! Replaying the journal from its starting text must give the document's text; a file whose
++//! text was changed outside Texter fails that check (`replay_matches`).
++
++use serde::{Deserialize, Serialize};
++use sha2::{Digest, Sha256};
++
++/// The package part the journal is stored in.
++pub const PART: &str = "customxml/texterjournal.xml";
++const ROOT: &str = "texterJournal";
++const NS: &str = "urn:texter:journal";
++const KIND: &str = "texter-journal-v1";
++/// Typing is kept in blocks of this many seconds.
++pub const BLOCK_SECS: u64 = 10;
++/// Stands in, when the journal is replayed, for each character of sealed text.
++const HIDDEN: char = '\u{FFFC}';
++
++/// The school's public key for sealing pasted text, built in from `TEXTER_PUBLIC_KEY` (64 hex
++/// digits) when the web app is built.
++pub fn public_key() -> Option<[u8; 32]> {
++    let hex = option_env!("TEXTER_PUBLIC_KEY")?.trim();
++    if hex.len() != 64 {
++        return None;
++    }
++    let mut key = [0u8; 32];
++    for (i, b) in key.iter_mut().enumerate() {
++        *b = u8::from_str_radix(hex.get(2 * i..2 * i + 2)?, 16).ok()?;
++    }
++    Some(key)
++}
++
++/// What an entry records.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
++pub enum Kind {
++    /// Typing.
++    #[serde(rename = "t")]
++    Typed,
++    /// A paste of text copied or cut in this document.
++    #[serde(rename = "i")]
++    Internal,
++    /// Text from elsewhere: its content is sealed.
++    #[serde(rename = "x")]
++    External,
++    /// Undo or Redo.
++    #[serde(rename = "u")]
++    History,
++    /// Any other edit (formatting that changes text, fields, deletions of a selection…).
++    #[serde(rename = "o")]
++    Other,
++}
++
++/// One change of the body text.
++#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
++pub struct Entry {
++    /// Unix seconds, rounded down to the start of the 10-second block.
++    pub t: u64,
++    pub k: Kind,
++    /// Where in the body text (characters from its start).
++    pub at: usize,
++    /// The text removed.
++    #[serde(default, skip_serializing_if = "String::is_empty")]
++    pub del: String,
++    /// The text put in (empty for sealed text).
++    #[serde(default, skip_serializing_if = "String::is_empty")]
++    pub ins: String,
++    /// Characters of sealed text put in.
++    #[serde(default, skip_serializing_if = "is_zero")]
++    pub hidden: usize,
++    /// The sealed text, base64.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub sealed: Option<String>,
++}
++
++fn is_zero(n: &usize) -> bool {
++    *n == 0
++}
++
++/// The journal of one document.
++#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
++pub struct Journal {
++    /// Whether it has begun (its `base` is set).
++    #[serde(default)]
++    pub started: bool,
++    /// The body text when the journal began (or was last removed).
++    #[serde(default)]
++    pub base: String,
++    #[serde(default)]
++    pub entries: Vec<Entry>,
++    /// When the journal was removed (Unix seconds): its entries before then are gone.
++    #[serde(default, skip_serializing_if = "Vec::is_empty")]
++    pub removed: Vec<u64>,
++}
++
++impl Journal {
++    /// Begin at `text`, if not begun yet.
++    pub fn start(&mut self, text: &str) {
++        if !self.started {
++            self.started = true;
++            self.base = text.to_string();
++        }
++    }
++
++    /// Record one change at `now`: at character `at`, `del` was removed and `ins` put in.
++    pub fn push(&mut self, now: u64, k: Kind, at: usize, del: &str, ins: &str) {
++        if del.is_empty() && ins.is_empty() {
++            return;
++        }
++        let t = now - now % BLOCK_SECS;
++        if k == Kind::Typed
++            && let Some(last) = self.entries.last_mut()
++            && last.k == Kind::Typed
++            && last.t == t
++            && last.hidden == 0
++        {
++            let end = last.at + last.ins.chars().count();
++            // Typing on at the end of the block's text.
++            if del.is_empty() && at == end {
++                last.ins.push_str(ins);
++                return;
++            }
++            // Backspace over what the block typed.
++            if ins.is_empty() && at + del.chars().count() == end && last.ins.ends_with(del) {
++                let keep = last.ins.len() - del.len();
++                last.ins.truncate(keep);
++                if last.ins.is_empty() && last.del.is_empty() {
++                    self.entries.pop();
++                }
++                return;
++            }
++        }
++        let mut e = Entry { t, k, at, del: del.to_string(), ins: ins.to_string(), hidden: 0, sealed: None };
++        if k == Kind::External {
++            e.hidden = ins.chars().count();
++            e.sealed = public_key().and_then(|pk| seal(&pk, ins.as_bytes()));
++            e.ins.clear();
++        }
++        self.entries.push(e);
++    }
++
++    /// Remove the journal (after the procedure ends): the entries go, the text now becomes its
++    /// start, and the removal itself stays on record.
++    pub fn remove(&mut self, now: u64, text: &str) {
++        self.entries.clear();
++        self.base = text.to_string();
++        self.started = true;
++        self.removed.push(now);
++    }
++
++    /// The text replaying the journal gives, sealed text as placeholders; `None` if an entry
++    /// doesn't fit the text it is replayed on.
++    pub fn replay(&self) -> Option<Vec<char>> {
++        let mut text: Vec<char> = self.base.chars().collect();
++        for e in &self.entries {
++            let del: Vec<char> = e.del.chars().collect();
++            let end = e.at.checked_add(del.len())?;
++            let have = text.get(e.at..end)?;
++            if !have.iter().zip(&del).all(|(a, b)| a == b || *a == HIDDEN) {
++                return None;
++            }
++            let ins: Vec<char> = if e.hidden > 0 { std::iter::repeat_n(HIDDEN, e.hidden).collect() } else { e.ins.chars().collect() };
++            text.splice(e.at..end, ins);
++        }
++        Some(text)
++    }
++
++    /// Whether replaying the journal gives `text` (sealed text matching anything).
++    pub fn replay_matches(&self, text: &str) -> bool {
++        let Some(r) = self.replay() else { return false };
++        let t: Vec<char> = text.chars().collect();
++        r.len() == t.len() && r.iter().zip(&t).all(|(a, b)| a == b || *a == HIDDEN)
++    }
++
++    /// SHA-256 (hex) of the journal as stored: what the log's hash chain covers.
++    pub fn digest(&self) -> String {
++        let mut h = Sha256::new();
++        h.update(serde_json::to_vec(self).unwrap_or_default());
++        h.finalize().iter().map(|b| format!("{b:02x}")).collect()
++    }
++
++    /// The journal as its package part.
++    pub fn to_xml(&self) -> Vec<u8> {
++        let json = serde_json::to_string(self).unwrap_or_default();
++        format!(r#"<?xml version="1.0" encoding="UTF-8"?><{ROOT} xmlns="{NS}" kind="{KIND}"><journal>{}</journal></{ROOT}>"#, esc(&json)).into_bytes()
++    }
++
++    /// The journal from its package part.
++    pub fn from_xml(bytes: &[u8]) -> Option<Journal> {
++        let text = std::str::from_utf8(bytes).ok()?;
++        if !text.contains(KIND) {
++            return None;
++        }
++        let start = text.find("<journal>")? + "<journal>".len();
++        let end = text.rfind("</journal>")?;
++        serde_json::from_str(&unesc(text.get(start..end)?)).ok()
++    }
++}
++
++fn esc(s: &str) -> String {
++    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
++}
++
++fn unesc(s: &str) -> String {
++    s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&amp;", "&")
++}
++
++/// `plain` sealed for the holder of the secret key to `pk`, base64.
++fn seal(pk: &[u8; 32], plain: &[u8]) -> Option<String> {
++    let key = crypto_box::PublicKey::from(*pk);
++    let sealed = key.seal(&mut SystemRng, plain).ok()?;
++    Some(base64(&sealed))
++}
++
++/// Open text sealed for `sk` (the teacher module's side; also what the tests check with).
++pub fn unseal(sk: &[u8; 32], sealed_b64: &str) -> Option<String> {
++    let bytes = crate::cmd::insert::base64_decode(sealed_b64)?;
++    let plain = crypto_box::SecretKey::from(*sk).unseal(&bytes).ok()?;
++    String::from_utf8(plain).ok()
++}
++
++fn base64(bytes: &[u8]) -> String {
++    const A: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
++    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
++    for c in bytes.chunks(3) {
++        let n = (u32::from(c[0]) << 16) | (u32::from(*c.get(1).unwrap_or(&0)) << 8) | u32::from(*c.get(2).unwrap_or(&0));
++        for i in 0..4 {
++            out.push(if i <= c.len() { char::from(A[((n >> (18 - 6 * i)) & 63) as usize]) } else { '=' });
++        }
++    }
++    out
++}
++
++/// The system's cryptographic random numbers: the OS's, or the browser's `crypto.getRandomValues`.
++struct SystemRng;
++
++impl rand_core::RngCore for SystemRng {
++    fn next_u32(&mut self) -> u32 {
++        let mut b = [0u8; 4];
++        self.fill_bytes(&mut b);
++        u32::from_le_bytes(b)
++    }
++    fn next_u64(&mut self) -> u64 {
++        let mut b = [0u8; 8];
++        self.fill_bytes(&mut b);
++        u64::from_le_bytes(b)
++    }
++    fn fill_bytes(&mut self, dest: &mut [u8]) {
++        system_random(dest);
++    }
++    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand_core::Error> {
++        system_random(dest);
++        Ok(())
++    }
++}
++
++impl rand_core::CryptoRng for SystemRng {}
++
++#[cfg(not(target_arch = "wasm32"))]
++pub(crate) fn system_random(dest: &mut [u8]) {
++    let _ = getrandom::fill(dest);
++}
++
++#[cfg(target_arch = "wasm32")]
++pub(crate) fn system_random(dest: &mut [u8]) {
++    use wasm_bindgen::JsCast as _;
++    let global = js_sys::global();
++    let crypto = js_sys::Reflect::get(&global, &"crypto".into()).ok();
++    let get =
++        crypto.as_ref().and_then(|c| js_sys::Reflect::get(c, &"getRandomValues".into()).ok()).and_then(|f| f.dyn_into::<js_sys::Function>().ok());
++    for chunk in dest.chunks_mut(65_536) {
++        let arr = js_sys::Uint8Array::new_with_length(chunk.len() as u32);
++        if let (Some(c), Some(f)) = (&crypto, &get)
++            && f.call1(c, &arr).is_ok()
++        {
++            arr.copy_to(chunk);
++        }
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    /// Typing within a block joins one entry; replay gives the text back.
++    #[test]
++    fn typing_joins_and_replays() {
++        let mut j = Journal::default();
++        j.start("Hallo");
++        j.push(100, Kind::Typed, 5, "", " W");
++        j.push(101, Kind::Typed, 7, "", "elt");
++        j.push(102, Kind::Typed, 9, "t", "");
++        j.push(130, Kind::Other, 0, "Hallo", "Servus");
++        assert!(j.entries.len() < 4);
++        assert!(j.replay_matches("Servus Wel"));
++        assert!(!j.replay_matches("Servus Welt"));
++    }
++
++    /// Text from elsewhere is sealed: the journal doesn't hold it readable, the secret key
++    /// opens it, and replay still matches.
++    #[test]
++    fn external_text_is_sealed() {
++        let sk = crypto_box::SecretKey::from([7u8; 32]);
++        let pk = *sk.public_key().as_bytes();
++        let sealed = seal(&pk, "Geheimer Text".as_bytes()).unwrap();
++        assert!(!sealed.contains("Geheim"));
++        assert_eq!(unseal(&[7u8; 32], &sealed).as_deref(), Some("Geheimer Text"));
++        let mut j = Journal::default();
++        j.start("");
++        j.push(10, Kind::External, 0, "", "Geheimer Text");
++        assert!(!serde_json::to_string(&j).unwrap().contains("Geheim"));
++        j.push(20, Kind::Typed, 0, "", "> ");
++        assert!(j.replay_matches("> Geheimer Text"));
++    }
++}
+diff --git a/crates/engine/src/lib.rs b/crates/engine/src/lib.rs
+index 1dae888..7a86f98 100644
+--- a/crates/engine/src/lib.rs
++++ b/crates/engine/src/lib.rs
+@@ -13,6 +13,7 @@ pub mod file_access;
+ pub(crate) mod ime;
+ pub mod io;
+ mod io_ext;
++pub mod journal;
+ pub mod keymap;
+ pub(crate) mod locale;
+ pub mod math_gallery;
+diff --git a/crates/engine/src/protokoll.rs b/crates/engine/src/protokoll.rs
+index da8bd9d..0023525 100644
+--- a/crates/engine/src/protokoll.rs
++++ b/crates/engine/src/protokoll.rs
+@@ -65,6 +65,9 @@ pub struct LogSession {
+     /// Pastes and insertions of text from elsewhere.
+     pub pastes_external: usize,
+     pub pastes_external_chars: usize,
++    /// SHA-256 (hex) of the editing journal when the session closed ([`crate::journal`]).
++    #[serde(default, skip_serializing_if = "String::is_empty")]
++    pub journal: String,
+     /// SHA-256 (hex) over the previous session's hash and this session's figures.
+     #[serde(default)]
+     pub hash: String,
+@@ -109,7 +112,17 @@ impl EditKind {
+     /// The kind of edit a command is.
+     pub fn of(id: &str) -> EditKind {
+         match id {
+-            "text.insert" | "equation.type" => EditKind::Typing,
++            // The keys of plain writing: characters, Enter, Tab and deleting with the keyboard.
++            "text.insert"
++            | "equation.type"
++            | "text.newParagraph"
++            | "text.lineBreak"
++            | "text.tab"
++            | "text.backspace"
++            | "text.delete"
++            | "text.deleteWordBack"
++            | "text.deleteWordForward"
++            | "text.deleteSentenceBack" => EditKind::Typing,
+             "edit.undo" | "edit.redo" | "edit.undoTo" | "edit.repeat" => EditKind::History,
+             "insert.file" | "insert.textFromFile" | "insert.object" | "document.setText" => EditKind::Import,
+             _ if id.starts_with("edit.paste") || id.starts_with("edit.clip") || id == "edit.spikeInsert" => EditKind::Paste,
+@@ -130,6 +143,10 @@ pub struct Tracker {
+     internal: Vec<String>,
+     /// The file's log was there but its hash chain doesn't hold (edited outside Texter).
+     pub tampered: bool,
++    /// The editing journal.
++    pub journal: crate::journal::Journal,
++    /// Whether the file's journal, replayed, gave the file's text (`None`: no journal to check).
++    pub journal_ok: Option<bool>,
+ }
+ 
+ impl Tracker {
+@@ -140,13 +157,25 @@ impl Tracker {
+ 
+     /// The log a document brought from its file, or a new one when it has none.
+     pub fn from_document(doc: &Document) -> Tracker {
+-        match read_part(doc) {
++        let mut t = match read_part(doc) {
+             Some(file) => {
+                 let tampered = !chain_holds(&file.sessions);
+                 Tracker { file, tampered, ..Default::default() }
+             }
+             None => Tracker::fresh(),
++        };
++        if let Some(j) = read_journal(doc) {
++            // The journal must be the one the log's last session sealed, and replaying it must
++            // give the text the file holds.
++            let sealed = t.file.sessions.iter().rev().find(|s| !s.journal.is_empty()).map(|s| s.journal.clone());
++            let same = sealed.is_none_or(|h| h == j.digest());
++            t.journal_ok = Some(same && j.replay_matches(&doc.plain_text(StoryRef::Body)));
++            t.journal = j;
++        } else if t.file.sessions.iter().any(|s| !s.journal.is_empty()) {
++            // The log says there was a journal, and it is gone.
++            t.journal_ok = Some(false);
+         }
++        t
+     }
+ 
+     /// Note text copied or cut in this document, so pasting it counts as internal.
+@@ -179,9 +208,19 @@ impl Tracker {
+         cur.active_secs += gap.min(ACTIVE_GAP_SECS);
+         cur.words_end = words_after;
+         self.last_activity = now;
+-        let (removed, inserted) = diff(before, after);
++        let (at, removed, inserted) = diff(before, after);
+         let removed_chars = removed.chars().count();
+         let inserted_chars = inserted.chars().count();
++        self.journal.start(before);
++        let jkind = match kind {
++            EditKind::History => crate::journal::Kind::History,
++            EditKind::Typing if inserted_chars <= TYPED_MAX_CHARS => crate::journal::Kind::Typed,
++            EditKind::Typing | EditKind::Import => crate::journal::Kind::External,
++            EditKind::Paste if inserted_chars > 0 && !self.is_internal(inserted) => crate::journal::Kind::External,
++            EditKind::Paste => crate::journal::Kind::Internal,
++            EditKind::Other => crate::journal::Kind::Other,
++        };
++        self.journal.push(now, jkind, at, removed, inserted);
+         if kind == EditKind::History {
+             return;
+         }
+@@ -215,6 +254,9 @@ impl Tracker {
+     /// End the session being written: it joins the log with its hash.
+     pub fn close_session(&mut self) {
+         if let Some(mut s) = self.current.take() {
++            if self.journal.started {
++                s.journal = self.journal.digest();
++            }
+             let prev = self.file.sessions.last().map(|p| p.hash.clone()).unwrap_or_default();
+             s.hash = hash_session(&prev, &s);
+             self.file.sessions.push(s);
+@@ -240,9 +282,16 @@ impl Tracker {
+             t.pastes_external_chars += s.pastes_external_chars;
+         }
+         let large: Vec<Value> = self.file.large_inserts.iter().map(|l| json!({"at": l.at, "chars": l.chars, "external": l.external})).collect();
++        let removed: Vec<u64> = self.journal.removed.clone();
+         json!({
+             "docId": self.file.doc_id,
+             "tampered": self.tampered,
++            "journal": {
++                "entries": self.journal.entries.len(),
++                "checked": self.journal_ok,
++                "removed": removed,
++                "sealing": crate::journal::public_key().is_some(),
++            },
+             "sessions": sessions,
+             "largeInserts": large,
+             "totals": {
+@@ -265,7 +314,27 @@ impl Tracker {
+         let json = serde_json::to_string(&self.file).unwrap_or_default();
+         let xml = format!(r#"<?xml version="1.0" encoding="UTF-8"?><{ROOT} xmlns="{NS}" kind="{KIND}"><log>{}</log></{ROOT}>"#, craft_xml_esc(&json));
+         put_custom_part(doc, PART, xml.into_bytes());
++        if self.journal.started {
++            put_custom_part(doc, crate::journal::PART, self.journal.to_xml());
++        }
+     }
++
++    /// Remove the journal at `now` (after the procedure ends): see [`crate::journal::Journal::remove`].
++    /// The log's figures stay.
++    /// A session starts at the removal, so the next save seals the emptied journal into the log.
++    pub fn remove_journal(&mut self, now: u64, text: &str, words: usize) {
++        self.close_session();
++        self.journal.remove(now, text);
++        self.journal_ok = None;
++        self.current = Some(LogSession { start: now, end: now, words_start: words, words_end: words, ..Default::default() });
++        self.last_activity = now;
++    }
++}
++
++/// The editing journal of `doc`, if it has one.
++fn read_journal(doc: &Document) -> Option<crate::journal::Journal> {
++    let key = doc.passthrough.keys().find(|k| k.eq_ignore_ascii_case(crate::journal::PART))?;
++    crate::journal::Journal::from_xml(doc.passthrough.get(key)?)
+ }
+ 
+ fn session_json(s: &LogSession, open: bool) -> Value {
+@@ -318,10 +387,10 @@ pub fn with_log(s: &mut crate::Session, doc: &Document) -> Document {
+ pub fn check_openable(name: &str, doc: &Document) -> Result<(), String> {
+     let ext = std::path::Path::new(name).extension().and_then(std::ffi::OsStr::to_str).unwrap_or("").to_ascii_lowercase();
+     if ext != EXT {
+-        return Err("Texter öffnet nur .texter-Dateien.".into());
++        return Err("Texter opens only .texter files.".into());
+     }
+     if !has_log(doc) {
+-        return Err("Diese Datei enthält kein Texter-Protokoll und kann nicht geöffnet werden.".into());
++        return Err("This file has no Texter log, so it can't be opened.".into());
+     }
+     Ok(())
+ }
+@@ -365,14 +434,15 @@ fn hash_session(prev: &str, s: &LogSession) -> String {
+     h.finalize().iter().map(|b| format!("{b:02x}")).collect()
+ }
+ 
+-/// The text a command removed and the text it inserted: what lies between the longest common
+-/// start and end of `before` and `after`.
+-fn diff<'a>(before: &'a str, after: &'a str) -> (&'a str, &'a str) {
+-    let prefix: usize = before.chars().zip(after.chars()).take_while(|(a, b)| a == b).map(|(a, _)| a.len_utf8()).sum();
++/// Where a command changed the text (characters from the start), the text it removed and the
++/// text it inserted: what lies between the longest common start and end of `before` and `after`.
++fn diff<'a>(before: &'a str, after: &'a str) -> (usize, &'a str, &'a str) {
++    let at = before.chars().zip(after.chars()).take_while(|(a, b)| a == b).count();
++    let prefix: usize = before.chars().take(at).map(char::len_utf8).sum();
+     let (b_rest, a_rest) = (&before[prefix..], &after[prefix..]);
+     let suffix: usize = b_rest.chars().rev().zip(a_rest.chars().rev()).take_while(|(a, b)| a == b).map(|(a, _)| a.len_utf8()).sum();
+     let suffix = suffix.min(b_rest.len()).min(a_rest.len());
+-    (&b_rest[..b_rest.len() - suffix], &a_rest[..a_rest.len() - suffix])
++    (at, &b_rest[..b_rest.len() - suffix], &a_rest[..a_rest.len() - suffix])
+ }
+ 
+ /// The body text and word count the log counts edits in.
+@@ -470,6 +540,26 @@ mod tests {
+         assert!(c.pastes_internal == 1 && c.pastes_external == 1);
+     }
+ 
++    /// The saved journal replays to the saved text; a text changed outside Texter doesn't, and
++    /// removing the journal leaves one that checks out again.
++    #[test]
++    fn journal_is_checked_on_open() {
++        let reopen = |t: &mut Tracker, text: &str| {
++            let mut doc = Document::from_text(text);
++            t.write_into(&mut doc);
++            let bytes = crate::io::save_bytes("a.texter", &doc).expect("save");
++            Tracker::from_document(&crate::io::open_bytes("a.texter", &bytes).expect("open"))
++        };
++        let mut t = Tracker::fresh();
++        t.record(100, EditKind::Typing, "Alpha", "Alpha beta", 1, 2);
++        assert_eq!(reopen(&mut t, "Alpha beta").journal_ok, Some(true));
++        assert_eq!(reopen(&mut t, "Alpha gamma").journal_ok, Some(false));
++        t.remove_journal(200, "Alpha gamma", 2);
++        let back = reopen(&mut t, "Alpha gamma");
++        assert_eq!(back.journal_ok, Some(true));
++        assert!(back.journal.entries.is_empty() && !back.journal.removed.is_empty());
++    }
++
+     /// A long pause starts a new session.
+     #[test]
+     fn idle_splits_sessions() {
+@@ -503,6 +593,19 @@ mod texter_tests {
+         out
+     }
+ 
++    /// Removing the journal changes only what the next save writes, so the document must still
++    /// count as changed.
++    #[test]
++    fn removing_the_journal_leaves_a_change_to_save() {
++        let mut s = Session::new(Document::new());
++        s.run("text.insert", &json!({"text": "Hallo"})).unwrap();
++        s.dirty = false;
++        s.run("review.removeJournal", &json!({})).unwrap();
++        assert!(s.dirty);
++        let stats = s.run("review.workStats", &json!({})).unwrap();
++        assert_eq!(stats["journal"]["entries"], 0);
++    }
++
+     /// A Word file without a log is refused; a `.texter` file saved by Texter opens again with
+     /// its log, which goes on counting.
+     #[test]
+diff --git a/crates/ui-egui/src/app/frame.rs b/crates/ui-egui/src/app/frame.rs
+index c0daf11..d3b6039 100644
+--- a/crates/ui-egui/src/app/frame.rs
++++ b/crates/ui-egui/src/app/frame.rs
+@@ -14,7 +14,10 @@ impl WordApp {
+     /// whatever handed it over (the command line, a macOS open event, a drop). Returns the message.
+     pub fn report_open_failure(&mut self, path: &str, error: &str) -> String {
+         log::warn!("{path}: {error}");
+-        let msg = crate::i18n::fmt(crate::tl!("Couldn't open {path}: {error}"), &[("path", &crate::i18n::isolate_path(path)), ("error", error)]);
++        let msg = crate::i18n::fmt(
++            crate::tl!("Couldn't open {path}: {error}"),
++            &[("path", &crate::i18n::isolate_path(path)), ("error", crate::tl!(error))],
++        );
+         // Texter: a refused file (not a `.texter` file with its log) must not go unnoticed behind
+         // the File page, where the status bar doesn't show.
+         if wordcraft_engine::protokoll::TEXTER_ONLY {
+diff --git a/crates/ui-egui/src/chrome.rs b/crates/ui-egui/src/chrome.rs
+index e03060f..c6daa37 100644
+--- a/crates/ui-egui/src/chrome.rs
++++ b/crates/ui-egui/src/chrome.rs
+@@ -862,11 +862,11 @@ pub fn status_bar(app: &mut WordApp, ui: &mut Ui) {
+                     }
+                     // Texter: the writing log always runs, and says so; a click shows it.
+                     if wordcraft_engine::protokoll::TEXTER_ONLY
+-                        && let Some(log) = st(ui, "● Protokoll läuft")
++                        && let Some(log) = st(ui, &format!("● {}", tl!("Writing log on")))
+                     {
+-                        let log = log.on_hover_text(
+-                            "Texter zeichnet Schreibsitzungen, Schreibzeit, getippte, gelöschte und eingefügte Zeichen auf und speichert sie in der .texter-Datei. Klicken zeigt die Arbeitsstatistik.",
+-                        );
++                        let log = log.on_hover_text(tl!(
++                            "Texter records how this text is written and keeps the record in the .texter file. Click to see the work statistics."
++                        ));
+                         if log.clicked() {
+                             let _ = app.run("ui.dialog", json!({"name": "workStats"}));
+                         }
+diff --git a/crates/ui-egui/src/dialogs.rs b/crates/ui-egui/src/dialogs.rs
+index 7913ab2..f304c00 100644
+--- a/crates/ui-egui/src/dialogs.rs
++++ b/crates/ui-egui/src/dialogs.rs
+@@ -223,6 +223,10 @@ pub enum Dialog {
+     /// Texter: the writing log of the document.
+     WorkStats {
+         stats: Value,
++        /// The editing journal (`review.journal`), read when it is first shown.
++        journal: Option<Value>,
++        /// Removing the journal was asked for and waits for its confirmation.
++        confirm_remove: bool,
+     },
+     Zoom {
+         percent: f32,
+@@ -685,7 +689,9 @@ impl Dialog {
+                 Dialog::Link { url: "https://".into(), text: app.session.selected_text(), place: false, targets: None, pick: None, focus: true }
+             }
+             "bookmark" => Dialog::Bookmark { name: bookmark_at_caret(&app.session), by_location: false, hidden: false, deleted: false },
+-            "workStats" => Dialog::WorkStats { stats: app.session.run("review.workStats", &json!({})).unwrap_or_default() },
++            "workStats" => {
++                Dialog::WorkStats { stats: app.session.run("review.workStats", &json!({})).unwrap_or_default(), journal: None, confirm_remove: false }
++            }
+             "wordCount" => Dialog::WordCount { stats: app.session.run("review.wordCount", &json!({})).unwrap_or_default() },
+             "zoom" => Dialog::Zoom { percent: (app.session.view.zoom * 100.0).round() },
+             "watermark" => Dialog::Watermark { text: "CONFIDENTIAL".into(), diagonal: true },
+diff --git a/crates/ui-egui/src/dialogs/chrome.rs b/crates/ui-egui/src/dialogs/chrome.rs
+index 92e1fba..7c281b7 100644
+--- a/crates/ui-egui/src/dialogs/chrome.rs
++++ b/crates/ui-egui/src/dialogs/chrome.rs
+@@ -173,7 +173,7 @@ pub fn show(app: &mut WordApp, ctx: &egui::Context) {
+         Dialog::Link { .. } => "Insert Hyperlink",
+         Dialog::Bookmark { .. } => "Bookmark",
+         Dialog::WordCount { .. } => "Word Count",
+-        Dialog::WorkStats { .. } => "Arbeitsstatistik",
++        Dialog::WorkStats { .. } => "Work Statistics",
+         Dialog::Notice { .. } => "Texter",
+         Dialog::Zoom { .. } => "Zoom",
+         Dialog::Watermark { .. } => "Custom Watermark",
+diff --git a/crates/ui-egui/src/dialogs/dispatch.rs b/crates/ui-egui/src/dialogs/dispatch.rs
+index 9609fc6..779a355 100644
+--- a/crates/ui-egui/src/dialogs/dispatch.rs
++++ b/crates/ui-egui/src/dialogs/dispatch.rs
+@@ -824,49 +824,70 @@ fn link_dialog(app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     ok || cancel
+ }
+ 
+-/// Texter: the writing log as a table, a row per writing session, with the totals below.
+-fn work_stats_dialog(_app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+-    let Dialog::WorkStats { stats } = d else {
++/// Texter: the writing log as a table, a row per writing session, with the totals below; then the
++/// editing journal (its check, and its entries on request) and its removal.
++fn work_stats_dialog(app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
++    let Dialog::WorkStats { stats, journal, confirm_remove } = d else {
+         return false;
+     };
+     let n = |v: &Value, k: &str| v.get(k).and_then(Value::as_u64).unwrap_or(0);
++    let s = |v: &u64| v.to_string();
+     let when = |secs: u64| {
+         let local = i64::try_from(secs).unwrap_or(0) + wordcraft_engine::cmd::local_offset_secs(secs);
+         let (y, m, day) = wordcraft_engine::cmd::civil_from_days(local.div_euclid(86_400));
+         let t = local.rem_euclid(86_400);
+         format!("{day:02}.{m:02}.{y} {:02}:{:02}", t / 3600, t % 3600 / 60)
+     };
+-    let mins = |secs: u64| format!("{} min", secs.div_ceil(60));
++    let mins = |secs: u64| crate::i18n::fmt(tl!("{n} min"), &[("n", &secs.div_ceil(60).to_string())]);
++    let error = ui.visuals().error_fg_color;
+     if stats.get("tampered").and_then(Value::as_bool) == Some(true) {
+-        ui.colored_label(ui.visuals().error_fg_color, "Achtung: Das Protokoll wurde außerhalb von Texter verändert.");
++        ui.colored_label(error, tl!("Warning: the log was changed outside Texter."));
+     }
+-    ui.label("Texter zeichnet auf, wann und wie dieser Text entstanden ist. Gespeichert werden nur Kennzahlen, keine Textinhalte.");
++    let jinfo = stats.get("journal").cloned().unwrap_or_default();
++    match jinfo.get("checked").and_then(Value::as_bool) {
++        Some(false) => {
++            ui.colored_label(
++                error,
++                tl!("Warning: the text doesn't match its editing journal. It was changed outside Texter, or the journal is missing."),
++            );
++        }
++        Some(true) => {
++            ui.label(tl!("The text matches its editing journal."));
++        }
++        None => {}
++    }
++    ui.label(tl!(
++        "Texter records when and how this text was written: the writing sessions with their figures, and an editing journal of every change. Text pasted from elsewhere is stored for the teacher."
++    ));
+     ui.add_space(6.0);
+     let empty = Vec::new();
+     let sessions = stats.get("sessions").and_then(Value::as_array).unwrap_or(&empty);
+-    egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
++    egui::ScrollArea::vertical().id_salt("workstats_sessions").max_height(260.0).show(ui, |ui| {
+         crate::rtl::Table::new("workstats").columns(7).spacing(vec2(14.0, 4.0)).show(ui, |t| {
+             t.row(|r| {
+-                for h in ["Sitzung", "Beginn", "Schreibzeit", "Wörter", "Getippt", "Gelöscht", "Eingefügt (intern / extern)"] {
+-                    r.cell(|ui| ui.strong(h));
++                for h in ["Session", "Start", "Writing time", "Words", "Typed", "Deleted", "Pasted (this document / elsewhere)"] {
++                    r.cell(|ui| ui.strong(tl!(h)));
+                 }
+             });
+-            for (i, s) in sessions.iter().enumerate() {
+-                let open = s.get("open").and_then(Value::as_bool) == Some(true);
++            for (i, se) in sessions.iter().enumerate() {
++                let open = se.get("open").and_then(Value::as_bool) == Some(true);
++                let num = i + 1;
+                 t.row(|r| {
+-                    r.cell(|ui| ui.label(if open { format!("{} (läuft)", i + 1) } else { (i + 1).to_string() }));
+-                    r.cell(|ui| ui.label(when(n(s, "start"))));
+-                    r.cell(|ui| ui.label(mins(n(s, "activeSecs"))));
+-                    r.cell(|ui| ui.label(format!("{} → {}", n(s, "wordsStart"), n(s, "wordsEnd"))));
+-                    r.cell(|ui| ui.label(n(s, "typed").to_string()));
+-                    r.cell(|ui| ui.label(n(s, "deleted").to_string()));
++                    r.cell(|ui| ui.label(if open { crate::i18n::fmt(tl!("{n} (running)"), &[("n", &num.to_string())]) } else { num.to_string() }));
++                    r.cell(|ui| ui.label(when(n(se, "start"))));
++                    r.cell(|ui| ui.label(mins(n(se, "activeSecs"))));
++                    r.cell(|ui| ui.label(format!("{} → {}", n(se, "wordsStart"), n(se, "wordsEnd"))));
++                    r.cell(|ui| ui.label(n(se, "typed").to_string()));
++                    r.cell(|ui| ui.label(n(se, "deleted").to_string()));
+                     r.cell(|ui| {
+-                        ui.label(format!(
+-                            "{}× {} Z. / {}× {} Z.",
+-                            n(s, "pastesInternal"),
+-                            n(s, "pastesInternalChars"),
+-                            n(s, "pastesExternal"),
+-                            n(s, "pastesExternalChars")
++                        ui.label(crate::i18n::fmt(
++                            tl!("{a}× {b} chars / {c}× {d} chars"),
++                            &[
++                                ("a", &s(&n(se, "pastesInternal"))),
++                                ("b", &s(&n(se, "pastesInternalChars"))),
++                                ("c", &s(&n(se, "pastesExternal"))),
++                                ("d", &s(&n(se, "pastesExternalChars"))),
++                            ],
+                         ))
+                     });
+                 });
+@@ -875,21 +896,95 @@ fn work_stats_dialog(_app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+     });
+     let tot = stats.get("totals").cloned().unwrap_or_default();
+     ui.add_space(6.0);
+-    ui.label(format!(
+-        "Insgesamt: {} Sitzungen, {} Schreibzeit, {} Wörter, {} Zeichen getippt, {} Zeichen von außen eingefügt.",
+-        n(&tot, "sessions"),
+-        mins(n(&tot, "activeSecs")),
+-        n(stats, "words"),
+-        n(&tot, "typed"),
+-        n(&tot, "pastesExternalChars")
++    ui.label(crate::i18n::fmt(
++        tl!("Total: {sessions} sessions, {time} writing time, {words} words, {typed} characters typed, {external} characters pasted from elsewhere."),
++        &[
++            ("sessions", &s(&n(&tot, "sessions"))),
++            ("time", &mins(n(&tot, "activeSecs"))),
++            ("words", &s(&n(stats, "words"))),
++            ("typed", &s(&n(&tot, "typed"))),
++            ("external", &s(&n(&tot, "pastesExternalChars"))),
++        ],
+     ));
+     let large = stats.get("largeInserts").and_then(Value::as_array).cloned().unwrap_or_default();
+     if !large.is_empty() {
+         ui.add_space(6.0);
+-        ui.strong("Große Einfügungen");
++        ui.strong(tl!("Large insertions"));
+         for l in &large {
+             let ext = l.get("external").and_then(Value::as_bool) == Some(true);
+-            ui.label(format!("{}: {} Zeichen, {}", when(n(l, "at")), n(l, "chars"), if ext { "von außen" } else { "aus diesem Dokument" }));
++            let from = if ext { tl!("from elsewhere") } else { tl!("from this document") };
++            ui.label(crate::i18n::fmt(
++                tl!("{time}: {n} characters, {from}"),
++                &[("time", &when(n(l, "at"))), ("n", &s(&n(l, "chars"))), ("from", from)],
++            ));
++        }
++    }
++    // The editing journal.
++    ui.add_space(8.0);
++    ui.strong(tl!("Editing journal"));
++    let removed: Vec<u64> = jinfo.get("removed").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_u64).collect()).unwrap_or_default();
++    for r in &removed {
++        ui.label(crate::i18n::fmt(tl!("Journal removed on {time}"), &[("time", &when(*r))]));
++    }
++    if jinfo.get("sealing").and_then(Value::as_bool) != Some(true) {
++        ui.label(tl!("No school key is built in: text pasted from elsewhere is journaled by its length only."));
++    }
++    let entries = n(&jinfo, "entries");
++    ui.horizontal(|ui| {
++        ui.label(crate::i18n::fmt(tl!("{n} entries"), &[("n", &s(&entries))]));
++        if journal.is_none() && entries > 0 && ui.button(tl!("Show Journal")).clicked() {
++            *journal = Some(app.session.run("review.journal", &json!({})).unwrap_or_default());
++        }
++    });
++    if let Some(j) = journal.as_ref() {
++        let list = j.get("entries").and_then(Value::as_array).cloned().unwrap_or_default();
++        egui::ScrollArea::vertical().id_salt("workstats_journal").max_height(220.0).show(ui, |ui| {
++            for e in &list {
++                let kind = match e.get("kind").and_then(Value::as_str).unwrap_or("o") {
++                    "t" => tl!("Typed"),
++                    "i" => tl!("Pasted from this document"),
++                    "x" => tl!("Pasted from elsewhere"),
++                    "u" => tl!("Undo or Redo"),
++                    _ => tl!("Other change"),
++                };
++                let text = |k: &str| e.get(k).and_then(Value::as_str).unwrap_or("").to_string();
++                let mut line = format!("{}  {kind}", when(n(e, "t")));
++                let del = text("del");
++                if !del.is_empty() {
++                    line.push_str(&format!("  −«{del}»"));
++                }
++                let hidden = n(e, "hidden");
++                if hidden > 0 {
++                    line.push_str(&format!("  +{}", crate::i18n::fmt(tl!("[{n} characters]"), &[("n", &s(&hidden))])));
++                } else {
++                    let ins = text("ins");
++                    if !ins.is_empty() {
++                        line.push_str(&format!("  +«{ins}»"));
++                    }
++                }
++                ui.label(egui::RichText::new(line).small());
++            }
++        });
++    }
++    if entries > 0 {
++        if *confirm_remove {
++            ui.colored_label(
++                error,
++                tl!("Remove the editing journal? Only do this once the work has been assessed. The figures above stay, and the removal is recorded."),
++            );
++            ui.horizontal(|ui| {
++                if ui.button(tl!("Remove Journal")).clicked() {
++                    let _ = app.run("review.removeJournal", json!({}));
++                    *stats = app.session.run("review.workStats", &json!({})).unwrap_or_default();
++                    *journal = None;
++                    *confirm_remove = false;
++                }
++                if ui.button(tl!("Cancel")).clicked() {
++                    *confirm_remove = false;
++                }
++            });
++        } else if ui.button(tl!("Remove Journal…")).clicked() {
++            *confirm_remove = true;
+         }
+     }
+     let (ok, cancel) = buttons(ui, tl!("Close"));
+diff --git a/crates/ui-egui/src/ribbon/review.rs b/crates/ui-egui/src/ribbon/review.rs
+index 48a52bb..2d2facc 100644
+--- a/crates/ui-egui/src/ribbon/review.rs
++++ b/crates/ui-egui/src/ribbon/review.rs
+@@ -19,8 +19,8 @@ pub(super) fn review(app: &mut WordApp, ui: &mut Ui) {
+                 ui,
+                 app,
+                 "wordCount",
+-                Some("Arbeitsstatistik"),
+-                "Arbeitsstatistik",
++                Some("Work Statistics"),
++                "Work Statistics",
+                 crate::widgets::ButtonAction::new("ui.dialog", json!({"name": "workStats"}), false),
+             );
+         });

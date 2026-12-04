@@ -28,7 +28,7 @@ jobs:
       - name: Vorgaben laden
         run: |
           set -a; . build/config.env; set +a
-          for v in WORDCRAFT_TAG CRAFT_I18N_REV CRAFT_FONTS_REF TRUNK_VERSION UI_LOCALES PROOF_LOCALES; do
+          for v in WORDCRAFT_TAG CRAFT_I18N_REV CRAFT_FONTS_REF TRUNK_VERSION UI_LOCALES PROOF_LOCALES TEXTER_PUBLIC_KEY; do
             echo "$v=${!v}" >> "$GITHUB_ENV"
           done
 
@@ -55,6 +55,8 @@ jobs:
           # Discord-Übersetzungen entfernen: die Kataloge werden ganz eingebettet, auch ungenutzte Einträge.
           grep -c -i discord */*.tsv || true
           sed -i '/discord/Id' */*.tsv
+          # Deutsche Texte der Texter-Ergänzungen anhängen.
+          if [ -d de ]; then printf '\n' >> de/wordcraft.tsv; cat "$GITHUB_WORKSPACE/build/texter-de.tsv" >> de/wordcraft.tsv; fi
 
       - name: Rust und Trunk einrichten
         run: |
@@ -79,6 +81,8 @@ jobs:
           CRAFT_FONTS_DIR: ${{ runner.temp }}/craft-fonts
           CRAFT_FONTS_REQUIRED: "1"
           CRAFT_PROOF_EMBED: ${{ env.PROOF_LOCALES }}
+          # Öffentlicher Schlüssel der Schule für versiegelte Einfügungen (leer: nur Länge wird vermerkt).
+          TEXTER_PUBLIC_KEY: ${{ env.TEXTER_PUBLIC_KEY }}
         run: |
           cd "$RUNNER_TEMP/wordcraft"
           trunk --version
