@@ -15,3 +15,22 @@ Offene Änderungen am Programm. Erledigtes steht in `build/README.md`.
 - **Standardbenutzer heißt „Texter User“** statt „WordCraft User“. Das ist der Name, unter dem Kommentare und Änderungen erscheinen, solange niemand einen eigenen Namen eingetragen hat.
 
   Im Code: `author: "WordCraft User"` in `crates/engine/src/session/lifecycle.rs`, außerdem die Ausnahme in `crates/ui-egui/src/i18n/audit.rs`. (Eingetragen 2026-12-04, Carsten)
+
+## Zu übersetzen
+
+- **Menü „Paragraph Tools“** (Start-Register): Der Titel und alle Befehle sind noch englisch und müssen ins Deutsche übersetzt werden:
+  - Paragraph Tools
+  - Split Lines into Paragraphs
+  - Add Blank Paragraphs Between
+  - Separate Paragraphs
+  - Delete Blank Paragraphs
+  - Remove Leading Spaces
+  - Remove Extra Spaces
+  - Indent Leading Spaces
+  - Indents to Leading Spaces
+  - Join Lines
+  - Delete Blank Paragraphs in the Whole Document
+  - Remove Leading Spaces in the Whole Document
+  - Remove Extra Spaces in the Whole Document
+
+  Die deutschen Texte kommen in `build/texter-de.tsv`. Im Code stehen die Befehle in `crates/engine/src/cmd/para.rs` und das Menü in `crates/ui-egui/src/ribbon/home.rs`. (Eingetragen 2026-12-04, Carsten)
