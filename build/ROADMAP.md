@@ -30,6 +30,12 @@ Offene Änderungen am Programm. Erledigtes steht in `build/README.md`.
 
   Im Code: die Texte in `crates/ui-egui/src` und `apps/wordcraft-web` (Seitentitel in `index.html`), außerdem die deutschen Texte in `build/texter-de.tsv`. (Eingetragen 2026-12-04, Carsten)
 
+- **.texter-Dateien nicht mit Microsoft Word öffnen lassen**: Texter speichert die Datei als mit Passwort verschlüsseltes Word-Paket (Office-Verschlüsselung, die der Code schon kann). Das Passwort ist fest eingebaut und für alle gleich. Texter und das Lehrermodul öffnen die Datei ohne Nachfrage. Word fragt dagegen nach einem Passwort, und auch Umbenennen in `.docx` hilft nicht.
+
+  Grenze: Der Quellcode ist öffentlich, das Passwort lässt sich dort also finden. Das ist eine Hürde gegen das Bearbeiten in Word, kein Schutz gegen Fachleute. Ältere, unverschlüsselte .texter-Dateien sollen weiter geöffnet werden können.
+
+  Im Code: Speichern in `cmd/file.rs` und `app/commands.rs` (Web), Öffnen über `check_openable` (Patch 10). (Eingetragen 2026-12-04, Carsten)
+
 ## Zu übersetzen
 
 - **Menü „Paragraph Tools“** (Start-Register): Der Titel und alle Befehle sind noch englisch und müssen ins Deutsche übersetzt werden:
