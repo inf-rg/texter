@@ -1,0 +1,15 @@
+diff --git a/crates/ui-egui/src/dialogs/dispatch.rs b/crates/ui-egui/src/dialogs/dispatch.rs
+index b1694fd..9609fc6 100644
+--- a/crates/ui-egui/src/dialogs/dispatch.rs
++++ b/crates/ui-egui/src/dialogs/dispatch.rs
+@@ -1282,7 +1282,9 @@ fn about_dialog(ui: &mut Ui, d: &mut Dialog) -> bool {
+             ui.hyperlink_to(tl!("getartcraft.com/apps/wordcraft"), "https://getartcraft.com/apps/wordcraft");
+             ui.hyperlink_to(tl!("Source code: github.com/storytold/wordcraft"), "https://github.com/storytold/wordcraft");
+             ui.add_space(6.0);
+-            ui.label(egui::RichText::new(tl!("MIT OR Apache-2.0. Copyright (c) 2026 ArtCraft Team and the WordCraft contributors.")).small().weak());
++            // Texter: WordCraft is dual-licensed MIT OR Apache-2.0; Texter uses it under the MIT licence.
++            ui.label(egui::RichText::new("MIT-Lizenz. Copyright (c) 2026 ArtCraft Team and the WordCraft contributors.").small().weak());
++            ui.label(egui::RichText::new("Anpassungen für Texter: Copyright (c) 2026 Carsten Reinhardt, Rhein-Gymnasium Köln.").small().weak());
+         }
+     }
+     // One Close button: About has nothing to cancel.

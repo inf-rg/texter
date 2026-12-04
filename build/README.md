@@ -9,6 +9,7 @@ Es beruht auf [WordCraft](https://github.com/storytold/wordcraft) (Version siehe
 - Entfernt für Projektarbeiten (`build/02-entschlacken.patch`): Sendungen/Serienbrief (mit Umschlägen und Etiketten), Entwickler-Tab, Vorlesen und Diktieren, „Als Standard-App festlegen“, Update-Prüfung, die Agenten-/MCP-Schnittstelle (Optionen-Seite „Agents“, `window.wordcraft` im Browser, `wordcraft-cli mcp`) und die Mustervorlagen Handbuch, Brief und Lebenslauf.
 - Schreibprotokoll (`build/10-schreibprotokoll.patch`): Texter speichert Dokumente als `.texter` (intern ein `.docx`) und legt darin ein Arbeitsprotokoll ab (Teil `customxml/texterprotokoll.xml`): Schreibsitzungen, Schreibzeit, Wortzahl, getippte und gelöschte Zeichen, Einfügungen getrennt nach „aus diesem Dokument“ und „von außen“, große Einfügungen ab 300 Zeichen. Textinhalte stehen nicht darin. Jede Sitzung trägt eine SHA-256-Prüfsumme über die vorige (Hash-Kette); ein von Hand geändertes Protokoll wird als verändert angezeigt. Geöffnet werden nur `.texter`-Dateien mit Protokoll, gespeichert wird nur als `.texter`, eine Kopie ohne Protokoll gibt es nur als PDF. Die Statusleiste zeigt „Protokoll läuft“; ein Klick darauf oder *Überprüfen → Arbeitsstatistik* zeigt die Tabelle.
 - Nur PDF-Export (`build/11-nur-pdf-export.patch`): Alle anderen Export- und Speicherformate sind samt Code entfernt (PNG-Bild, Word-XML, Word 2003, OpenDocument, RTF, HTML, Markdown, Text, LaTeX, Word-Vorlagen und „Als Vorlage speichern“, in der Kommandozeile `render`, `text` und `convert --format`). Übrig bleiben Speichern als `.texter`, PDF-Export und Drucken.
+- Lizenzhinweis (`build/12-lizenz-mit.patch`): Der Dialog *Info* nennt die MIT-Lizenz und die Anpassungen für Texter.
 
 ## Aufruf
 
@@ -25,4 +26,4 @@ Dateien außerhalb von `build/` und `.github/` werden bei jedem Bau überschrieb
 
 ## Lizenz
 
-WordCraft steht unter MIT oder Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`). Schriften und andere Bestandteile haben eigene Lizenzen, siehe `ATTRIBUTION.md`, `NOTICE` und die `OFL-*.txt`-Dateien.
+WordCraft steht wahlweise unter MIT oder Apache-2.0. Texter nutzt WordCraft unter der **MIT-Lizenz** (`LICENSE-MIT`); der ursprüngliche Copyright-Vermerk „Copyright (c) 2026 ArtCraft Team and the WordCraft contributors“ bleibt erhalten. Anpassungen für Texter: Copyright (c) 2026 Carsten Reinhardt, Rhein-Gymnasium Köln, ebenfalls unter der MIT-Lizenz. `LICENSE-APACHE` liegt bei, weil es zum Original gehört. Schriften und andere Bestandteile haben eigene Lizenzen, siehe `ATTRIBUTION.md`, `NOTICE` und die `OFL-*.txt`-Dateien.
