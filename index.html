@@ -7,8 +7,8 @@
   <link rel="icon" href="./wordcraft-fa59e09a3f921e03.ico" integrity="sha384-99DzWb82rFgkdw7hjKziyDQaHbMTklb9MWeLKF7LcVUnq80H4nDrc/pjHJtAj/AA"/>
   
 <script type="module">
-import init, * as bindings from './wordcraft-web-27864ae11c47a8fd.js';
-const wasm = await init({ module_or_path: './wordcraft-web-27864ae11c47a8fd_bg.wasm' });
+import init, * as bindings from './wordcraft-web-7732c1eb783d7ea.js';
+const wasm = await init({ module_or_path: './wordcraft-web-7732c1eb783d7ea_bg.wasm' });
 
 
 window.wasmBindings = bindings;
@@ -23,7 +23,7 @@ dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
     #wordcraft_loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
       color: #555; font: 14px system-ui, sans-serif; pointer-events: none; }
   </style>
-<link rel="modulepreload" href="./wordcraft-web-27864ae11c47a8fd.js" crossorigin="anonymous" integrity="sha384-5RLA0FUxqU49acDqy2IVcuAOvWx8RSSPWyyMTEYoCraxX2QsXfaAalqHTl2Zv4bK"><link rel="modulepreload" href="./snippets/eframe-d31a8450ea12dfc1/inline0.js" crossorigin="anonymous" integrity="sha384-uPZQ72BwgZ4v7Km6+UIFbkDDlt7ShGEsAVEHVN/+wZSGFhItJZB83iKMFQXauTSs"><link rel="preload" href="./wordcraft-web-27864ae11c47a8fd_bg.wasm" crossorigin="anonymous" integrity="sha384-9zqEvmYuJDttC9N5sA5zUBiLMGXwQKelK+7XDYMXdJG78LA3LHsvGMPP0OCJu4ef" as="fetch" type="application/wasm"></head>
+<link rel="modulepreload" href="./wordcraft-web-7732c1eb783d7ea.js" crossorigin="anonymous" integrity="sha384-zjQLLXaXL5uCf9CKmUcaJ4g6TsHUkG38TyyznymNrRn+fKt44wi9ZMM9R/0asoF8"><link rel="modulepreload" href="./snippets/eframe-d31a8450ea12dfc1/inline0.js" crossorigin="anonymous" integrity="sha384-uPZQ72BwgZ4v7Km6+UIFbkDDlt7ShGEsAVEHVN/+wZSGFhItJZB83iKMFQXauTSs"><link rel="preload" href="./wordcraft-web-7732c1eb783d7ea_bg.wasm" crossorigin="anonymous" integrity="sha384-6pxccSjtZlOtb2kwJsCt/o28janWfsitop/BHPgaHcuC9NGZFaHOSNYATo+cd4qx" as="fetch" type="application/wasm"></head>
 <body>
   <canvas id="wordcraft_canvas"></canvas>
   <div id="wordcraft_loading">Loading WordCraft&hellip;</div>
