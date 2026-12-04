@@ -16,6 +16,8 @@ Offene Änderungen am Programm. Erledigtes steht in `build/README.md`.
 
   Im Code: `author: "WordCraft User"` in `crates/engine/src/session/lifecycle.rs`, außerdem die Ausnahme in `crates/ui-egui/src/i18n/audit.rs`. (Eingetragen 2026-12-04, Carsten)
 
+- **Standard-Korrektursprache Deutsch (Deutschland)**: Rechtschreib- und Grammatikprüfung sollen ohne weitere Einstellung mit Deutsch (Deutschland, de-DE) arbeiten. (Eingetragen 2026-12-04, Carsten)
+
 ## Zu übersetzen
 
 - **Menü „Paragraph Tools“** (Start-Register): Der Titel und alle Befehle sind noch englisch und müssen ins Deutsche übersetzt werden:
