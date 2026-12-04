@@ -40,3 +40,7 @@ Offene Änderungen am Programm. Erledigtes steht in `build/README.md`.
   - Remove Extra Spaces in the Whole Document
 
   Die deutschen Texte kommen in `build/texter-de.tsv`. Im Code stehen die Befehle in `crates/engine/src/cmd/para.rs` und das Menü in `crates/ui-egui/src/ribbon/home.rs`. (Eingetragen 2026-12-04, Carsten)
+
+- **Schaltfläche „Track Changes“** (Register Überprüfen, Gruppe Änderungen): noch englisch, soll auf Deutsch heißen (z. B. „Änderungen nachverfolgen“). Beide Zustände betroffen, ausgeschaltet `Track\nChanges` und eingeschaltet `Track\nChanges ✓`.
+
+  Im Code: `crates/ui-egui/src/ribbon/review.rs` (Beschriftung mit Zeilenumbruch, daher eigener Eintrag in `build/texter-de.tsv`). (Eingetragen 2026-12-04, Carsten)
