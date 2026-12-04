@@ -44,3 +44,11 @@ Offene Änderungen am Programm. Erledigtes steht in `build/README.md`.
 - **Schaltfläche „Track Changes“** (Register Überprüfen, Gruppe Änderungen): noch englisch, soll auf Deutsch heißen (z. B. „Änderungen nachverfolgen“). Beide Zustände betroffen, ausgeschaltet `Track\nChanges` und eingeschaltet `Track\nChanges ✓`.
 
   Im Code: `crates/ui-egui/src/ribbon/review.rs` (Beschriftung mit Zeilenumbruch, daher eigener Eintrag in `build/texter-de.tsv`). (Eingetragen 2026-12-04, Carsten)
+
+- **Menüs „Annehmen“ und „Ablehnen“** (Register Überprüfen, Gruppe Änderungen): Vier Einträge sind noch englisch, die übrigen sind schon übersetzt.
+  - Accept and Move to Next
+  - Accept All Changes and Stop Tracking
+  - Reject and Move to Next
+  - Reject All Changes and Stop Tracking
+
+  Im Code: `crates/ui-egui/src/ribbon/review.rs`; die deutschen Texte kommen in `build/texter-de.tsv`. (Eingetragen 2026-12-04, Carsten)
