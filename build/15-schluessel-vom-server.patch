@@ -1,0 +1,299 @@
+diff --git a/apps/wordcraft-web/Cargo.toml b/apps/wordcraft-web/Cargo.toml
+index 5f9dc92..608c71f 100644
+--- a/apps/wordcraft-web/Cargo.toml
++++ b/apps/wordcraft-web/Cargo.toml
+@@ -31,4 +31,4 @@ rfd = { workspace = true }
+ wasm-bindgen = "0.2"
+ wasm-bindgen-futures = "0.4"
+ js-sys = "0.3"
+-web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlElement", "HtmlCanvasElement", "HtmlAnchorElement", "HtmlIFrameElement", "Blob", "BlobPropertyBag", "Url", "Location", "CssStyleDeclaration", "Event", "EventTarget", "BeforeUnloadEvent", "ClipboardEvent", "DataTransfer", "FileList", "File", "DomStringList", "IdbFactory", "IdbOpenDbRequest", "IdbRequest", "IdbDatabase", "IdbObjectStore", "IdbTransaction", "IdbTransactionMode", "MediaQueryList", "Storage", "MessageEvent", "UrlSearchParams", "CustomEvent", "CustomEventInit"] }
++web-sys = { version = "0.3", features = ["Window", "Document", "Element", "HtmlElement", "HtmlCanvasElement", "HtmlAnchorElement", "HtmlIFrameElement", "Blob", "BlobPropertyBag", "Url", "Location", "CssStyleDeclaration", "Event", "EventTarget", "BeforeUnloadEvent", "ClipboardEvent", "DataTransfer", "FileList", "File", "DomStringList", "IdbFactory", "IdbOpenDbRequest", "IdbRequest", "IdbDatabase", "IdbObjectStore", "IdbTransaction", "IdbTransactionMode", "MediaQueryList", "Storage", "MessageEvent", "UrlSearchParams", "CustomEvent", "CustomEventInit", "RequestInit", "RequestMode", "RequestCache", "RequestCredentials", "Response"] }
+diff --git a/apps/wordcraft-web/src/web.rs b/apps/wordcraft-web/src/web.rs
+index 8ea3fe3..b88e0da 100644
+--- a/apps/wordcraft-web/src/web.rs
++++ b/apps/wordcraft-web/src/web.rs
+@@ -13,11 +13,14 @@ use wordcraft_ui_egui::{Inbox, Services, WordApp};
+ const DOC_EXTS: &[&str] = &["texter"];
+ const IMAGE_EXTS: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "bmp", "wmf", "emf"];
+ mod font_store;
++mod schluessel;
+ const CANVAS_ID: &str = "wordcraft_canvas";
+ const LOADING_ID: &str = "wordcraft_loading";
+ 
+ pub fn start() {
+     eframe::WebLogger::init(log::LevelFilter::Info).ok();
++    // Texter: the school's public key for sealing pasted text, from its server.
++    schluessel::load();
+     wasm_bindgen_futures::spawn_local(async {
+         let Some(document) = web_sys::window().and_then(|w| w.document()) else {
+             log::error!("no document");
+diff --git a/apps/wordcraft-web/src/web/schluessel.rs b/apps/wordcraft-web/src/web/schluessel.rs
+new file mode 100644
+index 0000000..8313069
+--- /dev/null
++++ b/apps/wordcraft-web/src/web/schluessel.rs
+@@ -0,0 +1,60 @@
++//! Texter: the school's public key, for sealing text pasted from elsewhere, comes from the
++//! school's web server (`TEXTER_SCHLUESSEL_URL` at build time, a `schluessel.json` beside the
++//! school's website). It is fetched at each start and kept in the browser's `localStorage`, so
++//! Texter keeps sealing with it offline. A new key on the server is used from the next start;
++//! until a key has been fetched once, the one built in from `TEXTER_PUBLIC_KEY` (if any) is used.
++
++use wasm_bindgen::{JsCast as _, JsValue};
++use wordcraft_engine::journal;
++
++/// The `localStorage` key of the kept copy (the key file as fetched).
++const STORE_KEY: &str = "texter.schluessel";
++
++/// Where the key file is, or `None` when Texter was built without one.
++fn url() -> Option<&'static str> {
++    option_env!("TEXTER_SCHLUESSEL_URL").map(str::trim).filter(|u| !u.is_empty())
++}
++
++/// Use the key kept from an earlier visit, then fetch the current one from the school's server.
++pub fn load() {
++    if let Some(json) = super::local_storage().and_then(|s| s.get_item(STORE_KEY).ok().flatten())
++        && let Some(key) = journal::parse_key_file(&json)
++    {
++        journal::set_public_key(key);
++    }
++    let Some(url) = url() else { return };
++    wasm_bindgen_futures::spawn_local(async move {
++        match fetch_text(url).await {
++            Ok(json) => match journal::parse_key_file(&json) {
++                Some(key) => {
++                    journal::set_public_key(key);
++                    if let Some(store) = super::local_storage()
++                        && let Err(e) = store.set_item(STORE_KEY, &json)
++                    {
++                        log::warn!("Texter-Schlüssel: kann nicht gespeichert werden: {e:?}");
++                    }
++                }
++                None => log::warn!("Texter-Schlüssel: {url} enthält keinen gültigen Schlüssel"),
++            },
++            // Offline or the server is down: the kept key (if any) goes on being used.
++            Err(e) => log::info!("Texter-Schlüssel: {url} nicht erreichbar: {e:?}"),
++        }
++    });
++}
++
++async fn fetch_text(url: &str) -> Result<String, JsValue> {
++    let window = web_sys::window().ok_or("no window")?;
++    let init = web_sys::RequestInit::new();
++    init.set_method("GET");
++    init.set_mode(web_sys::RequestMode::Cors);
++    // Ask the server each time, so a new key is used from the next start.
++    init.set_cache(web_sys::RequestCache::NoCache);
++    init.set_credentials(web_sys::RequestCredentials::Omit);
++    let resp: web_sys::Response =
++        wasm_bindgen_futures::JsFuture::from(window.fetch_with_str_and_init(url, &init)).await?.dyn_into()?;
++    if !resp.ok() {
++        return Err(format!("HTTP {}", resp.status()).into());
++    }
++    let text = wasm_bindgen_futures::JsFuture::from(resp.text()?).await?;
++    text.as_string().ok_or_else(|| "no text".into())
++}
+diff --git a/crates/engine/src/journal.rs b/crates/engine/src/journal.rs
+index 0762a51..e50eb3c 100644
+--- a/crates/engine/src/journal.rs
++++ b/crates/engine/src/journal.rs
+@@ -26,18 +26,62 @@ pub const BLOCK_SECS: u64 = 10;
+ /// Stands in, when the journal is replayed, for each character of sealed text.
+ const HIDDEN: char = '\u{FFFC}';
+ 
+-/// The school's public key for sealing pasted text, built in from `TEXTER_PUBLIC_KEY` (64 hex
+-/// digits) when the web app is built.
++/// The school's public key as the web app last fetched it from the school's server (see
++/// [`set_public_key`]); before that, or without a server, the key built in from
++/// `TEXTER_PUBLIC_KEY`.
++static LOADED_KEY: std::sync::RwLock<Option<[u8; 32]>> = std::sync::RwLock::new(None);
++
++/// The school's public key as loaded from its server (or kept from an earlier visit).
++fn loaded_key() -> Option<[u8; 32]> {
++    LOADED_KEY.read().ok().and_then(|k| *k)
++}
++
++/// The key built in from `TEXTER_PUBLIC_KEY` (64 hex digits) when the web app is built.
++fn built_in_key() -> Option<[u8; 32]> {
++    parse_key(option_env!("TEXTER_PUBLIC_KEY")?)
++}
++
++/// The school's public key for sealing pasted text, without a document: the one loaded from the
++/// school's server if there is one, otherwise the built-in one. A document's journal also keeps
++/// the key it was sealed with (see [`Journal::sealing_key`]).
+ pub fn public_key() -> Option<[u8; 32]> {
+-    let hex = option_env!("TEXTER_PUBLIC_KEY")?.trim();
+-    if hex.len() != 64 {
++    loaded_key().or_else(built_in_key)
++}
++
++fn hex(key: &[u8; 32]) -> String {
++    key.iter().map(|b| format!("{b:02x}")).collect()
++}
++
++/// Use `key` for sealing from now on (the web app sets the key it loaded from the school's
++/// server, or the copy it kept from an earlier visit).
++pub fn set_public_key(key: [u8; 32]) {
++    if let Ok(mut k) = LOADED_KEY.write() {
++        *k = Some(key);
++    }
++}
++
++/// A public key written as 64 hex digits.
++pub fn parse_key(hex: &str) -> Option<[u8; 32]> {
++    let hex = hex.trim();
++    if hex.len() != 64 || !hex.is_ascii() {
+         return None;
+     }
+     let mut key = [0u8; 32];
+     for (i, b) in key.iter_mut().enumerate() {
+-        *b = u8::from_str_radix(hex.get(2 * i..2 * i + 2)?, 16).ok()?;
++        *b = u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).ok()?;
++    }
++    // All zeros is no key (an unfilled placeholder).
++    (key != [0u8; 32]).then_some(key)
++}
++
++/// The key file on the school's server, `schluessel.json`:
++/// `{"format": "texter-schluessel-v1", "publicKey": "<64 hex digits>"}`.
++pub fn parse_key_file(json: &str) -> Option<[u8; 32]> {
++    let v: serde_json::Value = serde_json::from_str(json).ok()?;
++    if v.get("format")?.as_str()? != "texter-schluessel-v1" {
++        return None;
+     }
+-    Some(key)
++    parse_key(v.get("publicKey")?.as_str()?)
+ }
+ 
+ /// What an entry records.
+@@ -100,6 +144,14 @@ pub struct Journal {
+     /// When the journal was removed (Unix seconds): its entries before then are gone.
+     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+     pub removed: Vec<u64>,
++    /// The school's public key the journal last sealed with (64 hex digits), so the document
++    /// goes on sealing with it when the school's server can't be reached.
++    #[serde(default, skip_serializing_if = "String::is_empty")]
++    pub key: String,
++    /// When a different school key replaced [`Journal::key`] (Unix seconds): a warning in the
++    /// work statistics, since text sealed before and after needs different teacher modules.
++    #[serde(default, rename = "keyChanged", skip_serializing_if = "Vec::is_empty")]
++    pub key_changed: Vec<u64>,
+ }
+ 
+ impl Journal {
+@@ -142,12 +194,32 @@ impl Journal {
+         let mut e = Entry { t, k, at, del: del.to_string(), ins: ins.to_string(), hidden: 0, sealed: None };
+         if k == Kind::External {
+             e.hidden = ins.chars().count();
+-            e.sealed = public_key().and_then(|pk| seal(&pk, ins.as_bytes()));
++            e.sealed = self.sealing_key(now).and_then(|pk| seal(&pk, ins.as_bytes()));
+             e.ins.clear();
+         }
+         self.entries.push(e);
+     }
+ 
++    /// The key to seal with at `now`: the school's key as loaded from its server (or kept from
++    /// an earlier visit), else the one this journal kept, else the built-in one. A loaded key
++    /// that differs from the kept one replaces it and is noted in [`Journal::key_changed`].
++    pub fn sealing_key(&mut self, now: u64) -> Option<[u8; 32]> {
++        let kept = parse_key(&self.key);
++        let key = loaded_key().or(kept).or_else(built_in_key)?;
++        if kept != Some(key) {
++            if kept.is_some() {
++                self.key_changed.push(now);
++            }
++            self.key = hex(&key);
++        }
++        Some(key)
++    }
++
++    /// Whether text pasted from elsewhere can be sealed now.
++    pub fn can_seal(&self) -> bool {
++        loaded_key().or(parse_key(&self.key)).or_else(built_in_key).is_some()
++    }
++
+     /// Remove the journal (after the procedure ends): the entries go, the text now becomes its
+     /// start, and the removal itself stays on record.
+     pub fn remove(&mut self, now: u64, text: &str) {
+@@ -291,6 +363,47 @@ pub(crate) fn system_random(dest: &mut [u8]) {
+ mod tests {
+     use super::*;
+ 
++    /// The server's key file: right format and 64 hex digits, nothing else.
++    #[test]
++    fn key_file() {
++        let hex = "8f40c5adb68f25624ae5b214ea767a6ec94d829d3d7b5e1ad1ba6f3e2138285f";
++        let ok = format!(r#"{{"format": "texter-schluessel-v1", "publicKey": "{hex}"}}"#);
++        let key = parse_key_file(&ok).unwrap();
++        assert_eq!(key[0], 0x8f);
++        assert_eq!(key[31], 0x5f);
++        assert!(parse_key_file(&ok.replace("v1", "v2")).is_none());
++        assert!(parse_key_file(&ok.replace(&hex[..2], "zz")).is_none());
++        assert!(parse_key_file(&ok.replace(hex, &hex[2..])).is_none());
++        assert!(parse_key_file(&ok.replace(hex, &"0".repeat(64))).is_none());
++        assert!(parse_key_file("<html>Not found</html>").is_none());
++    }
++
++    /// The journal keeps the key it sealed with and goes on with it without a loaded key; a
++    /// loaded key that differs replaces it and the change is noted. (One test: the loaded key is
++    /// global.)
++    #[test]
++    fn kept_and_loaded_keys() {
++        let old = crypto_box::SecretKey::from([7u8; 32]);
++        let new = crypto_box::SecretKey::from([9u8; 32]);
++        // The document kept the old key; no key loaded (server not reachable, nothing stored).
++        let mut j = Journal { key: hex(old.public_key().as_bytes()), ..Journal::default() };
++        assert!(j.can_seal());
++        j.start("");
++        j.push(100, Kind::External, 0, "", "alt");
++        assert_eq!(unseal(&[7u8; 32], j.entries[0].sealed.as_ref().unwrap()).as_deref(), Some("alt"));
++        assert!(j.key_changed.is_empty());
++        // The school's server now gives a new key.
++        set_public_key(*new.public_key().as_bytes());
++        assert_eq!(public_key(), Some(*new.public_key().as_bytes()));
++        j.push(200, Kind::External, 3, "", "neu");
++        assert_eq!(unseal(&[9u8; 32], j.entries[1].sealed.as_ref().unwrap()).as_deref(), Some("neu"));
++        assert_eq!(j.key, hex(new.public_key().as_bytes()));
++        assert_eq!(j.key_changed, vec![200]);
++        // The kept key and the change survive saving.
++        let back: Journal = serde_json::from_str(&serde_json::to_string(&j).unwrap()).unwrap();
++        assert_eq!(back, j);
++    }
++
+     /// Typing within a block joins one entry; replay gives the text back.
+     #[test]
+     fn typing_joins_and_replays() {
+diff --git a/crates/engine/src/protokoll.rs b/crates/engine/src/protokoll.rs
+index 0023525..c44d240 100644
+--- a/crates/engine/src/protokoll.rs
++++ b/crates/engine/src/protokoll.rs
+@@ -290,7 +290,8 @@ impl Tracker {
+                 "entries": self.journal.entries.len(),
+                 "checked": self.journal_ok,
+                 "removed": removed,
+-                "sealing": crate::journal::public_key().is_some(),
++                "sealing": self.journal.can_seal(),
++                "keyChanged": self.journal.key_changed.clone(),
+             },
+             "sessions": sessions,
+             "largeInserts": large,
+diff --git a/crates/ui-egui/src/dialogs/dispatch.rs b/crates/ui-egui/src/dialogs/dispatch.rs
+index 779a355..a10167d 100644
+--- a/crates/ui-egui/src/dialogs/dispatch.rs
++++ b/crates/ui-egui/src/dialogs/dispatch.rs
+@@ -927,7 +927,14 @@ fn work_stats_dialog(app: &mut WordApp, ui: &mut Ui, d: &mut Dialog) -> bool {
+         ui.label(crate::i18n::fmt(tl!("Journal removed on {time}"), &[("time", &when(*r))]));
+     }
+     if jinfo.get("sealing").and_then(Value::as_bool) != Some(true) {
+-        ui.label(tl!("No school key is built in: text pasted from elsewhere is journaled by its length only."));
++        ui.label(tl!("No school key yet (the school server was not reached): text pasted from elsewhere is journaled by its length only."));
++    }
++    let key_changed: Vec<u64> = jinfo.get("keyChanged").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_u64).collect()).unwrap_or_default();
++    for c in &key_changed {
++        ui.colored_label(
++            ui.visuals().warn_fg_color,
++            crate::i18n::fmt(tl!("⚠ The school key changed on {time}: text pasted before and after needs different teacher modules."), &[("time", &when(*c))]),
++        );
+     }
+     let entries = n(&jinfo, "entries");
+     ui.horizontal(|ui| {

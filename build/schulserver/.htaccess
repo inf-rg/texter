@@ -1,0 +1,16 @@
+# Texter: Schlüsseldatei für https://inf-rg.github.io/texter/
+# Diese Datei liegt zusammen mit schluessel.json im Ordner texter/ des Schul-Webspace.
+
+# Keine Dateiliste anzeigen.
+Options -Indexes
+
+<Files "schluessel.json">
+  ForceType application/json
+  <IfModule mod_headers.c>
+    # Nur Texter auf GitHub Pages darf die Datei aus dem Browser abrufen.
+    Header set Access-Control-Allow-Origin "https://inf-rg.github.io"
+    Header set Vary "Origin"
+    # Bei jedem Start neu prüfen, damit ein neuer Schlüssel sofort gilt.
+    Header set Cache-Control "no-cache"
+  </IfModule>
+</Files>
