@@ -25,7 +25,7 @@
 	{time}: {n} characters, {from}	{time}: {n} Zeichen, {from}
 	Editing journal	Bearbeitungsjournal
 	Journal removed on {time}	Journal entfernt am {time}
-	No school key is built in: text pasted from elsewhere is journaled by its length only.	Kein Schulschlüssel eingebaut: Von außen eingefügter Text wird nur mit seiner Länge im Journal vermerkt.
+	No school key yet (the school server was not reached): text pasted from elsewhere is journaled by its length only.	Noch kein Schulschlüssel (Schulserver nicht erreicht): Von außen eingefügter Text wird nur mit seiner Länge im Journal vermerkt.
 	{n} entries	{n} Einträge
 	Show Journal	Journal anzeigen
 	Pasted from this document	Aus diesem Dokument eingefügt
@@ -36,3 +36,4 @@
 	Remove the editing journal? Only do this once the work has been assessed. The figures above stay, and the removal is recorded.	Bearbeitungsjournal entfernen? Nur tun, wenn die Arbeit bewertet ist. Die Kennzahlen oben bleiben, und das Entfernen wird vermerkt.
 	Remove Journal	Journal entfernen
 	Remove Journal…	Journal entfernen…
+	⚠ The school key changed on {time}: text pasted before and after needs different teacher modules.	⚠ Der Schulschlüssel wurde am {time} gewechselt: Davor und danach eingefügter Text braucht verschiedene Lehrermodule.

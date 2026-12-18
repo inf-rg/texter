@@ -30,7 +30,7 @@ jobs:
       - name: Vorgaben laden
         run: |
           set -a; . build/config.env; set +a
-          for v in WORDCRAFT_TAG CRAFT_I18N_REV CRAFT_FONTS_REF TRUNK_VERSION UI_LOCALES PROOF_LOCALES TEXTER_PUBLIC_KEY; do
+          for v in WORDCRAFT_TAG CRAFT_I18N_REV CRAFT_FONTS_REF TRUNK_VERSION UI_LOCALES PROOF_LOCALES TEXTER_PUBLIC_KEY TEXTER_SCHLUESSEL_URL; do
             echo "$v=${!v}" >> "$GITHUB_ENV"
           done
 
@@ -85,6 +85,8 @@ jobs:
           CRAFT_PROOF_EMBED: ${{ env.PROOF_LOCALES }}
           # Öffentlicher Schlüssel der Schule für versiegelte Einfügungen (leer: nur Länge wird vermerkt).
           TEXTER_PUBLIC_KEY: ${{ env.TEXTER_PUBLIC_KEY }}
+          # Adresse der Schlüsseldatei auf dem Schulserver (leer: kein Abruf).
+          TEXTER_SCHLUESSEL_URL: ${{ env.TEXTER_SCHLUESSEL_URL }}
         run: |
           cd "$RUNNER_TEMP/wordcraft"
           trunk --version

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Texter – Schulschlüssel erzeugen</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; color: #222; }
+  h1 { font-size: 1.4rem; }
+  button { font: inherit; padding: .5rem 1rem; cursor: pointer; }
+  .box { border: 1px solid #ccc; border-radius: 6px; padding: 1rem; margin: 1rem 0; background: #fafafa; }
+  .warn { border-color: #d9a400; background: #fff8e1; }
+  code { word-break: break-all; }
+  #fehler { color: #b00020; }
+</style>
+</head>
+<body>
+<h1>Texter – Schulschlüssel erzeugen</h1>
+<p>Diese Seite erzeugt ein neues Schlüsselpaar für die versiegelten Einfügungen in Texter.
+Alles passiert nur hier im Browser auf diesem Computer; nichts wird ins Internet geschickt.</p>
+<p><button id="los">Neues Schlüsselpaar erzeugen</button></p>
+<p id="fehler"></p>
+<div id="ergebnis" hidden>
+  <div class="box">
+    <strong>1. schluessel.json</strong> (öffentlich) – kommt per FTP in den Ordner <code>texter/</code> auf dem Schulserver.<br>
+    Öffentlicher Schlüssel: <code id="pub"></code>
+  </div>
+  <div class="box warn">
+    <strong>2. texter-privater-schluessel.json</strong> (geheim) – bleibt auf diesem Computer und wird ins Lehrermodul eingebaut.
+    Nicht hochladen, nicht per Mail verschicken. Gut aufbewahren: Ohne ihn sind versiegelte Einfügungen nicht mehr lesbar.
+    Alte private Schlüssel nach einem Wechsel nicht löschen.
+  </div>
+  <p>Beide Dateien wurden heruntergeladen (Ordner „Downloads“).</p>
+</div>
+<script>
+function hex(bytes) { return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join(""); }
+function b64urlToBytes(s) {
+  s = s.replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  return Uint8Array.from(atob(s), c => c.charCodeAt(0));
+}
+function download(name, text) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+document.getElementById("los").addEventListener("click", async () => {
+  const fehler = document.getElementById("fehler");
+  fehler.textContent = "";
+  try {
+    const pair = await crypto.subtle.generateKey({ name: "X25519" }, true, ["deriveBits"]);
+    const pub = hex(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey)));
+    const priv = hex(b64urlToBytes((await crypto.subtle.exportKey("jwk", pair.privateKey)).d));
+    const erstellt = new Date().toISOString().slice(0, 10);
+    const oeffentlich = { format: "texter-schluessel-v1", publicKey: pub, erstellt };
+    const geheim = { format: "texter-privater-schluessel-v1", privateKey: priv, publicKey: pub, erstellt };
+    download("schluessel.json", JSON.stringify(oeffentlich, null, 2) + "\n");
+    download("texter-privater-schluessel.json", JSON.stringify(geheim, null, 2) + "\n");
+    document.getElementById("pub").textContent = pub;
+    document.getElementById("ergebnis").hidden = false;
+  } catch (e) {
+    fehler.textContent = "Dieser Browser kann keine X25519-Schlüssel erzeugen (" + e + "). Bitte einen aktuellen Chrome, Edge, Firefox oder Safari verwenden.";
+  }
+});
+</script>
+</body>
+</html>
